@@ -91,18 +91,22 @@ function num(v){if(v==null||v==='')return null;let s=String(v).trim(),p=s.endsWi
  if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(',','.');
  const n=parseFloat(s);return isNaN(n)?null:(p?n/100:n)}
 const isPct=f=>/%/.test(f||'');
-function fmt(n,f){if(n==null)return '—';if(isPct(f))return (n*100).toLocaleString('es',{maximumFractionDigits:/0\.0/.test(f)?2:0})+'%';return n.toLocaleString('es',{maximumFractionDigits:1})}
+// Ausentismo: siempre máximo dos decimales (porcentajes con dos decimales fijos)
+const DEC2=new Set(['Ausentismo']);let curArea='';
+function fmt2(n,pct){if(n==null)return '—';return pct?(n*100).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':n.toLocaleString('es',{maximumFractionDigits:2})}
+function fmt(n,f){if(n==null)return '—';if(DEC2.has(curArea))return fmt2(n,isPct(f));if(isPct(f))return (n*100).toLocaleString('es',{maximumFractionDigits:/0\.0/.test(f)?2:0})+'%';return n.toLocaleString('es',{maximumFractionDigits:1})}
 
 function kpiCard(r){let t=(r.Texto||'').trim(),main=t,pct='';
  if(t.includes('·')){[main,pct]=t.split('·').map(s=>s.trim())}
  if(!main){const n=num(r.Valor);main=n==null?'—':fmt(n,r.Formato)}
+ else if(DEC2.has(r.Area)){const n=num(main);if(n!=null&&/^[\d\s.,%-]+$/.test(main))main=fmt2(n,isPct(r.Formato)||/%/.test(r.Bloque)||main.endsWith('%'))}
  return `<div class="kpi"><b>${esc(r.Bloque)}</b><div><strong>${esc(main)}</strong>${pct?`<em>${esc(pct)}</em>`:''}</div></div>`}
 
 function render(){
  charts.forEach(c=>c.destroy());charts=[];
  const a=AREAS.find(x=>x.id===location.hash.slice(1))||AREAS[0];
  for(const l of nav.children){if(l.hash==='#'+a.id)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}
- document.getElementById('title').textContent=a.nombre||a.area;
+ curArea=a.area;document.getElementById('title').textContent=a.nombre||a.area;
  document.getElementById('sub').textContent=a.detalle;
  document.title=(a.nombre||a.area)+' · Dashboard Confiteca';
  if(!rows)return;
@@ -128,7 +132,7 @@ function draw(box,g){
  const ds=series.map((s,i)=>({label:s,data:cats.map(c=>{const r=g.find(x=>x.Categoria===c&&(x.Serie||'Valor')===s);return r?num(r.Valor)||0:0}),
   backgroundColor:kind==='pie'?cats.map((_,j)=>PAL[j%PAL.length]):PAL[i%PAL.length],borderColor:kind==='line'?PAL[i]:'#fff',borderWidth:kind==='line'?3:(kind==='pie'?2:0),borderRadius:kind==='pie'||kind==='line'?0:4,tension:.3,pointRadius:4,pointBackgroundColor:PAL[i]}));
  const cv=document.createElement('canvas');box.appendChild(cv);
- const pct=isPct(f),tick=v=>pct?Math.round(v*100)+'%':v;
+ const pct=isPct(f),tick=v=>DEC2.has(curArea)?fmt2(v,pct):(pct?Math.round(v*100)+'%':v);
  const type=kind==='pie'?'doughnut':kind==='line'?'line':'bar';
  const horiz=kind==='bar';
  charts.push(new Chart(cv,{type,data:{labels:cats,datasets:ds},options:{maintainAspectRatio:false,indexAxis:(horiz||kind==='stack')?'y':'x',
