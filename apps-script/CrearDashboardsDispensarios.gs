@@ -79,6 +79,7 @@ function copiarCliente_(carpeta, nombre, fuentesModelo, datosModelo) {
     const ss = SpreadsheetApp.openById(copia.getId());
     const area = areaDe_(f.getName());
     if (area) LIMPIAR[area].forEach(([hoja, enc, guardar]) => limpiar_(ss, hoja, enc, guardar || []));
+    if (area === 'Oxigeno') formulasOxigeno_(ss);
     ss.createTextFinder('confiteca').matchCase(false).replaceAllWith(nombre);
   }
   SpreadsheetApp.flush();
@@ -162,4 +163,33 @@ function slug_(s) {
 function verIdRegistro() {
   const it = DriveApp.getFolderById(RAIZ_ID).getFilesByName(REGISTRO);
   Logger.log(it.hasNext() ? it.next().getId() : 'Aún no existe: ejecuta crearDashboards()');
+}
+
+// En Control_Oxigeno, Dashboard!B6:B10 quedaron como valores fijos al pasar de Excel a Sheets
+// (12/12/2026, 15/12/2026, 5…). Esto los vuelve a calcular desde la hoja Registro.
+function formulasOxigeno_(ss) {
+  const sh = ss.getSheetByName('Dashboard');
+  if (!sh) return;
+  const R = 'Registro!$A$5:$A$204';
+  sh.getRange('B6:B10').setFormulas([
+    ['=IF(COUNT(' + R + ')=0,"Sin registros",MAX(' + R + '))'],
+    ['=IF(ISNUMBER(B6),B6+15,"Sin registros")'],
+    ['=IF(ISNUMBER(B7),B7-TODAY(),"Sin registros")'],
+    ['=IF(NOT(ISNUMBER(B8)),"Sin registros",IF(B8<0,"Vencido",IF(B8<=3,"Por vencer","Al día")))'],
+    ['=IF(COUNT(' + R + ')=0,"Sin registros",IFERROR(LOOKUP(2,1/(' + R + '=B6),Registro!$L$5:$L$204),"Sin dato"))'],
+  ]);
+  sh.getRange('B8').setNumberFormat('0');
+}
+
+// Aplica la corrección anterior a todas las planillas Control_Oxigeno de GESTION DISPENSARIOS
+function arreglarOxigeno() {
+  let n = 0;
+  for (const raiz = DriveApp.getFolderById(RAIZ_ID).getFolders(); raiz.hasNext();) {
+    const carpeta = raiz.next();
+    for (const f = carpeta.getFilesByType(MimeType.GOOGLE_SHEETS); f.hasNext();) {
+      const file = f.next();
+      if (/Control_Oxigeno/i.test(file.getName())) { formulasOxigeno_(SpreadsheetApp.openById(file.getId())); n++; }
+    }
+  }
+  Logger.log('Planillas de oxígeno corregidas: ' + n);
 }
