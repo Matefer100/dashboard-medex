@@ -62,7 +62,7 @@ header span{color:var(--mut);font-size:14px}
 <body>
 <aside>
  <div class="brand"><img src="logo-medexpert.png" alt="Logo MedExpert"><h1>Med<span>Expert</span></h1></div>
- <p>Salud ocupacional · datos en vivo desde Google Sheets</p>
+ <p id="cli">Salud ocupacional · datos en vivo desde Google Sheets</p>
  <nav id="nav"></nav>
  <small>Los tableros se actualizan solos cuando alguien edita las planillas en Google Drive.</small>
 </aside>
@@ -71,7 +71,7 @@ header span{color:var(--mut);font-size:14px}
  <div id="body"><div class="msg">Cargando datos…</div></div>
 </main>
 <script src="chart.umd.min.js?v=1"></script>
-<script src="google-config.js?v=3"></script>
+<script src="google-config.js?v=4"></script>
 <script>
 {
 const AREAS=[
@@ -87,6 +87,18 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nav=document.getElementById('nav'),body=document.getElementById('body');
 nav.innerHTML=AREAS.map(a=>`<a href="#${a.id}" style="--c:${a.color}"><i></i>${esc(a.nombre||a.area)}</a>`).join('');
 let rows=null,charts=[],last=0;
+// Cliente: google.html?cliente=afese · sin parámetro = Confiteca (enlace original)
+const CLI_ID=(new URLSearchParams(location.search).get('cliente')||'confiteca').toLowerCase();
+let cliente=null;
+async function getCliente(){
+ if(cliente)return cliente;
+ if(typeof CLIENTES_URL!=='undefined'){
+  try{const r=await fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'});if(r.ok){
+   const c=parseCSV(await r.text()).find(x=>(x.id||'').toLowerCase()===CLI_ID);
+   if(c&&c.datos)return cliente={nombre:c.nombre,url:`https://docs.google.com/spreadsheets/d/${c.datos}/export?format=csv&gid=0`}}}catch(e){}
+ }
+ if(CLI_ID==='confiteca')return cliente={nombre:'Confiteca',url:DATA_URL};
+ return null}
 
 function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
  if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
@@ -114,7 +126,7 @@ function render(){
  for(const l of nav.children){if(l.hash==='#'+a.id)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}
  curArea=a.area;document.getElementById('title').textContent=a.nombre||a.area;
  document.getElementById('sub').textContent=a.detalle;
- document.title=(a.nombre||a.area)+' · Dashboard MedExpert';
+ document.title=(a.nombre||a.area)+(cliente?' · '+cliente.nombre:'')+' · Dashboard MedExpert';
  if(!rows)return;
  const rs=rows.filter(r=>r.Area===a.area).sort((x,y)=>(+x.Pos)-(+y.Pos));
  if(!rs.length){body.innerHTML='<div class="msg">No hay datos para esta área.</div>';return}
@@ -150,7 +162,10 @@ function axes(h,st,tick){const F={family:'Figtree'};
  const val={stacked:st,beginAtZero:true,grid:{color:'#eceeed'},ticks:{font:F,callback:tick}},cat={stacked:st,grid:{display:false},ticks:{font:F,autoSkip:false}};
  return h?{x:val,y:cat}:{x:cat,y:val}}
 async function load(){
- try{const r=await fetch(DATA_URL+(DATA_URL.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+ const c=await getCliente();
+ if(!c){body.innerHTML='<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>';document.getElementById('title').textContent='Dispensario no encontrado';return}
+ document.getElementById('cli').textContent='Salud ocupacional · '+c.nombre;
+ try{const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
   rows=parseCSV(await r.text());last=Date.now();
   document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()}
  catch(e){body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>'}

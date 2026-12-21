@@ -1,3 +1,5 @@
-// Enlace CSV de la hoja "Confiteca_Datos_Dashboard (no editar)" en la cuenta de MedExpert
-// (carpeta GESTION DISPENSARIOS, compartida como "Cualquier persona con el enlace: Lector")
+// Hoja "Clientes_Dashboard (no editar)" en GESTION DISPENSARIOS (cuenta MedExpert):
+// lista de dispensarios (id, nombre, hoja de datos). Compartida "Cualquier persona con el enlace: Lector".
+const CLIENTES_URL='https://docs.google.com/spreadsheets/d/REGISTRO_ID/export?format=csv&gid=0';
+// Respaldo para Confiteca si la lista no carga
 const DATA_URL='https://docs.google.com/spreadsheets/d/1QljIBf_9G8miItezOvtoUwhFHutzZ8Tfg28FawcazTs/export?format=csv&gid=0';

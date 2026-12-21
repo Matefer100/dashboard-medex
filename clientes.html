@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dispensarios · Dashboard MedExpert</title>
+<link rel="icon" href="logo-medexpert.png">
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f4;--ink:#2b2c2e;--mut:#66686b;--acc:#EA6533;--side:#3a3b3d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+header{background:var(--side);color:#fff;padding:20px 28px;display:flex;align-items:center;gap:14px;border-bottom:4px solid var(--acc)}
+header img{width:52px;height:52px;background:#fff;border-radius:50%;padding:4px}
+header h1{margin:0;font-size:24px;font-weight:800}header h1 span{color:var(--acc)}
+main{max-width:1100px;margin:0 auto;padding:24px 28px 48px}
+h2{margin:0 0 4px;font-size:28px}p{margin:0 0 20px;color:var(--mut)}
+input{font:inherit;width:100%;max-width:360px;padding:10px 14px;border:1px solid #d9d6d3;border-radius:8px;margin-bottom:20px}
+ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e6e3e1;border-left:4px solid var(--acc);border-radius:8px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600;min-height:52px}
+a:hover{background:#FCEDE6}a small{color:var(--mut);font-weight:400}
+.msg{color:var(--mut)}
+</style>
+</head>
+<body>
+<header><img src="logo-medexpert.png" alt="Logo MedExpert"><h1>Med<span>Expert</span></h1></header>
+<main>
+ <h2>Dashboards por dispensario</h2>
+ <p>Elige un dispensario para ver su tablero de salud ocupacional.</p>
+ <input id="q" type="search" placeholder="Buscar dispensario…" aria-label="Buscar dispensario">
+ <ul id="list"><li class="msg">Cargando…</li></ul>
+</main>
+<script src="google-config.js?v=4"></script>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);out.push(row)}
+ const h=out.shift();return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
+const list=document.getElementById('list'),q=document.getElementById('q');let all=[];
+function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.nombre.toLowerCase().includes(t));
+ list.innerHTML=xs.length?xs.map(c=>`<li><a href="google.html?cliente=${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a></li>`).join(''):'<li class="msg">Sin resultados.</li>'}
+fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()})
+ .then(t=>{all=parseCSV(t).filter(c=>c.id&&c.datos);show()})
+ .catch(()=>{list.innerHTML='<li class="msg">No se pudo cargar la lista. Revisa tu conexión.</li>'});
+q.addEventListener('input',show);
+}
+</script>
+</body>
+</html>
