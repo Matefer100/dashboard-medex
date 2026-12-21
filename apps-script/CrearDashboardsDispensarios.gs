@@ -171,13 +171,15 @@ function formulasOxigeno_(ss) {
   const sh = ss.getSheetByName('Dashboard');
   if (!sh) return;
   const R = 'Registro!$A$5:$A$204';
-  sh.getRange('B6:B10').setFormulas([
+  // La hoja usa configuración regional de Ecuador: separador ';'
+  const f = [
     ['=IF(COUNT(' + R + ')=0,"Sin registros",MAX(' + R + '))'],
     ['=IF(ISNUMBER(B6),B6+15,"Sin registros")'],
     ['=IF(ISNUMBER(B7),B7-TODAY(),"Sin registros")'],
     ['=IF(NOT(ISNUMBER(B8)),"Sin registros",IF(B8<0,"Vencido",IF(B8<=3,"Por vencer","Al día")))'],
-    ['=IF(COUNT(' + R + ')=0,"Sin registros",IFERROR(LOOKUP(2,1/(' + R + '=B6),Registro!$L$5:$L$204),"Sin dato"))'],
-  ]);
+    ['=IF(COUNT(' + R + ')=0,"Sin registros",IFERROR(INDEX(FILTER(Registro!$L$5:$L$204,' + R + '=B6),COUNTIF(' + R + ',B6)),"Sin dato"))'],
+  ];
+  sh.getRange('B6:B10').setFormulas(f.map(([x]) => [x.replace(/,/g, ';')]));
   sh.getRange('B8').setNumberFormat('0');
 }
 
