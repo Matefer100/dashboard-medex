@@ -25,9 +25,10 @@ nav a[aria-current=page]{background:var(--side2);color:#fff;border-left-color:va
 nav i{width:10px;height:10px;border-radius:50%;background:#8a8c8f;flex:none}
 nav a[aria-current=page] i{background:var(--acc)}
 aside small{margin-top:auto;padding:24px 24px 12px;color:#a9abad;font-size:13px}
-.clogo{margin:0 24px 12px;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:center;height:88px}
+.clogo{margin:6px 24px 12px;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:center;height:88px}
 .clogo img{max-width:100%;max-height:64px;object-fit:contain}
-.clogo.none{background:none;padding:0 0 4px;justify-content:flex-start}
+.clogo.none{background:none;padding:0}
+.clogo.none img{border-radius:8px}
 .cname{margin:0 24px 6px;font-size:22px;line-height:1.15;font-weight:800}
 .by{display:flex;align-items:center;gap:8px;padding:0 24px 20px;color:#a9abad;font-size:12px}
 .by img{width:24px;height:24px;background:#fff;border-radius:50%;padding:2px}
@@ -77,7 +78,6 @@ header span{color:var(--mut);font-size:14px}
  <p id="cli">Salud ocupacional · datos en vivo desde Google Sheets</p>
  <nav id="nav"></nav>
  <small>Los tableros se actualizan solos cuando alguien edita las planillas en Google Drive.</small>
- <div class="by" id="by" hidden><img src="logo-medexpert.png" alt="">Gestionado por MedExpert</div>
 </aside>
 <main>
  <header><h2 id="title">Cargando…</h2><span id="sub"></span><span id="upd"></span><button id="ref" type="button">Actualizar</button></header>
@@ -115,30 +115,19 @@ async function getCliente(){
  if(CLI_ID==='confiteca')return cliente={nombre:'Confiteca',url:DATA_URL};
  return null}
 
-// Colores y logo de la empresa (columnas color, oscuro, logo, fondo del registro)
-const hexRgb=h=>{h=String(h||'').trim().replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return /^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)):null};
-const rgbHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
-const mix=(a,b,t)=>rgbHex(hexRgb(a).map((v,i)=>v+(hexRgb(b)[i]-v)*t));
-const lum=h=>{const c=hexRgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
-const contraste=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
-function legible(c,fondo,min){let x=c;for(let i=0;i<20&&contraste(x,fondo)<min;i++)x=mix(x,'#000000',.1);return x}
+// Logo del dispensario debajo del de MedExpert (colores siempre de MedExpert)
 function aplicarMarca(c){
- const marca=document.getElementById('marca'),by=document.getElementById('by'),col=hexRgb(c.color)?rgbHex(hexRgb(c.color)):null;
- if(col){
-  let side=hexRgb(c.oscuro)?rgbHex(hexRgb(c.oscuro)):mix(col,'#141414',.8);
-  if(contraste(side,'#ffffff')<7)side=legible(side,'#ffffff',7);
-  const r=document.documentElement.style,acc=legible(col,'#ffffff',4.5);
-  r.setProperty('--acc',acc);r.setProperty('--pct',acc);r.setProperty('--mark',contraste(col,side)>=3?col:mix(col,'#ffffff',.5));
-  r.setProperty('--side',side);r.setProperty('--side2',mix(side,'#ffffff',.1));r.setProperty('--band',side);r.setProperty('--num',side);
-  r.setProperty('--card',mix(col,'#ffffff',.9));
-  PAL.splice(0,PAL.length,col,side,mix(col,'#ffffff',.45),'#9C9EA1',mix(col,'#000000',.3),mix(side,'#ffffff',.35),mix(col,'#ffffff',.7),'#C9CACC',mix(col,'#888888',.5),'#6E7073');
- }
+ const marca=document.getElementById('marca');
+ const caja=document.createElement('div');
  if(c.logo){
   const f=String(c.fondo||'').trim(),sinFondo=/^(none|ninguno|no)$/i.test(f);
-  marca.innerHTML=`<div class="clogo${sinFondo?' none':''}"${!sinFondo&&f?` style="background:${esc(f)}"`:''}><img src="${esc(c.logo)}" alt="Logo ${esc(c.nombre)}"></div>`;
-  marca.querySelector('img').onerror=()=>{marca.innerHTML=`<div class="cname">${esc(c.nombre)}</div>`};
-  by.hidden=false;
- }else if(col){marca.innerHTML=`<div class="cname">${esc(c.nombre)}</div>`;by.hidden=false}
+  caja.className='clogo'+(sinFondo?' none':'');
+  if(!sinFondo&&/^#[0-9a-f]{3,6}$/i.test(f))caja.style.background=f;
+  const img=new Image();img.alt='Logo '+c.nombre;img.src=c.logo;
+  img.onerror=()=>{caja.className='cname';caja.textContent=c.nombre};
+  caja.appendChild(img);
+ }else{caja.className='cname';caja.textContent=c.nombre}
+ marca.appendChild(caja);
 }
 
 function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
