@@ -31,7 +31,7 @@ a:hover{background:#FCEDE6}a small{color:var(--mut);font-weight:400}
  <input id="q" type="search" placeholder="Buscar dispensario…" aria-label="Buscar dispensario">
  <ul id="list"><li class="msg">Cargando…</li></ul>
 </main>
-<script src="google-config.js?v=4"></script>
+<script src="google-config.js?v=5"></script>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,7 +42,7 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
  const h=out.shift();return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
 const list=document.getElementById('list'),q=document.getElementById('q');let all=[];
 function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.nombre.toLowerCase().includes(t));
- list.innerHTML=xs.length?xs.map(c=>`<li><a href="google.html?cliente=${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a></li>`).join(''):'<li class="msg">Sin resultados.</li>'}
+ list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}"${/^#[0-9a-f]{3,6}$/i.test(c.color||'')?` style="border-left-color:${c.color}"`:''}>${esc(c.nombre)}<small>Abrir →</small></a></li>`).join(''):'<li class="msg">Sin resultados.</li>'}
 fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()})
  .then(t=>{all=parseCSV(t).filter(c=>c.id&&c.datos).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true,sensitivity:'base'}));show()})
  .catch(()=>{list.innerHTML='<li class="msg">No se pudo cargar la lista. Revisa tu conexión.</li>'});

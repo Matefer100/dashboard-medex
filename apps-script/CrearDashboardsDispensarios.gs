@@ -64,9 +64,15 @@ function crearDashboards() {
     filas.push([slug_(nombre), nombre, datos.getId(), carpeta.getId()]);
   }
 
+  // Conserva las columnas de marca (color, oscuro, logo, fondo) que ya estaban en el registro
+  const previas = {};
+  const viejo = registro.getDataRange().getValues();
+  viejo.slice(1).forEach(r => { if (r[0]) previas[r[0]] = r.slice(4, 4 + MARCA_COLS.length); });
+  const completas = filas.map(f => f.concat(previas[f[0]] || MARCA_COLS.map(() => '')));
+  const encabezado = ['id', 'nombre', 'datos', 'carpeta'].concat(MARCA_COLS);
   registro.clearContents();
-  registro.getRange(1, 1, 1, 4).setValues([['id', 'nombre', 'datos', 'carpeta']]);
-  if (filas.length) registro.getRange(2, 1, filas.length, 4).setValues(filas);
+  registro.getRange(1, 1, 1, encabezado.length).setValues([encabezado]);
+  if (completas.length) registro.getRange(2, 1, completas.length, encabezado.length).setValues(completas);
   SpreadsheetApp.flush();
   Logger.log('Clientes listos: ' + filas.length + (pendientes ? ' · Faltan ' + pendientes + ': vuelve a ejecutar crearDashboards()' : ' · Todo listo'));
 }
@@ -194,4 +200,79 @@ function arreglarOxigeno() {
     }
   }
   Logger.log('Planillas de oxígeno corregidas: ' + n);
+}
+
+// ---------------------------------------------------------------------------
+// Logos y colores de cada empresa
+// Columnas del registro: color (principal), oscuro (barra lateral), logo (URL), fondo (detrás del logo).
+// Para cambiar un logo: sube a la carpeta del cliente una imagen cuyo nombre empiece por "logo"
+// (por ejemplo logo.png) y vuelve a ejecutar ponerMarcas(). Los colores se pueden escribir a mano
+// en el registro; ponerMarcas() no pisa un color que ya tenga valor.
+const MARCA_COLS = ['color', 'oscuro', 'logo', 'fondo'];
+const MARCAS = {
+  'confiteca':    { color: '#E63946', url: 'https://www.confiteca.com/Assets/confiteca/confiteca_logo/confiteca_logo.png' },
+  'aon':          { color: '#EB0017', oscuro: '#262836', url: 'https://www.aon.com/lib/icons/symbol-defs.svg', svgId: 'aon-logo', svgFill: '#EB0017' },
+  'bimbo':        { color: '#0033A0', url: 'https://grupobimbo.com/themes/custom/bimbo/logo.svg' },
+  'novacero':     { color: '#00467F', url: 'https://www.novacero.com/wp-content/uploads/2021/06/Logo-4.png' },
+  'sigmaplast':   { color: '#0C7CC1', fondo: 'none', url: 'https://static.wixstatic.com/media/ba8196_0555fd63253243be959de6aabc95e43e~mv2.png' },
+  'tinflex':      { color: '#1863DC', fondo: 'none', url: 'https://www.tinflex.com/wp-content/uploads/2021/08/log2.png' },
+  'swisshotel':   { color: '#C8102E', url: 'https://swissotel.accor.com/content/dam/swissotel/logo_swi.svg' },
+  'thoughtworks': { color: '#BD4257', oscuro: '#003D4F', url: 'https://www.thoughtworks.com/etc.clientlibs/thoughtworks/clientlibs/clientlib-site/resources/images/thoughtworks-logo.svg' },
+};
+
+function ponerMarcas() {
+  const raiz = DriveApp.getFolderById(RAIZ_ID);
+  const hoja = abrirRegistro_(raiz);
+  const datos = hoja.getDataRange().getValues();
+  const cab = datos[0].map(String);
+  MARCA_COLS.forEach(c => { if (!cab.includes(c)) cab.push(c); });
+  const ix = n => cab.indexOf(n);
+  const salida = [cab];
+  const avisos = [];
+  for (const fila of datos.slice(1)) {
+    const r = cab.map((_, i) => fila[i] === undefined ? '' : fila[i]);
+    const id = String(r[0]);
+    if (!id) continue;
+    const m = MARCAS[Object.keys(MARCAS).find(k => id === k || id.indexOf(k + '-') === 0)] || {};
+    if (!r[ix('color')] && m.color) r[ix('color')] = m.color;
+    if (!r[ix('oscuro')] && m.oscuro) r[ix('oscuro')] = m.oscuro;
+    if (!r[ix('fondo')] && m.fondo) r[ix('fondo')] = m.fondo;
+    try {
+      const carpeta = DriveApp.getFolderById(String(r[ix('carpeta')]));
+      let logo = null;
+      for (const it = carpeta.getFiles(); it.hasNext();) {
+        const f = it.next();
+        if (/^logo/i.test(f.getName()) && /^image\//.test(f.getMimeType())) { logo = f; break; }
+      }
+      if (!logo && m.url) logo = descargarLogo_(m, carpeta);
+      if (logo) {
+        logo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        r[ix('logo')] = 'https://drive.google.com/thumbnail?id=' + logo.getId() + '&sz=w600';
+      }
+    } catch (e) { avisos.push(id + ': ' + e.message); }
+    salida.push(r);
+  }
+  hoja.getRange(1, 1, salida.length, cab.length).setValues(salida);
+  SpreadsheetApp.flush();
+  Logger.log('Marcas listas: ' + (salida.length - 1) + (avisos.length ? ' · Avisos: ' + avisos.join(' | ') : ''));
+}
+
+function descargarLogo_(m, carpeta) {
+  const res = UrlFetchApp.fetch(m.url, { muteHttpExceptions: true, followRedirects: true });
+  if (res.getResponseCode() !== 200) throw new Error('logo HTTP ' + res.getResponseCode());
+  let blob = res.getBlob();
+  let ext = (m.url.match(/\.(png|jpe?g|svg|webp)(\?|$)/i) || [, 'png'])[1].toLowerCase();
+  if (m.svgId) {
+    // Archivo con varios símbolos: se queda solo con el del logo
+    const t = res.getContentText();
+    const a = t.indexOf('id="' + m.svgId + '"');
+    const ini = t.lastIndexOf('<svg', a), fin = t.indexOf('</svg>', a) + 6;
+    let svg = t.slice(ini, fin).replace(/class="[^"]*"/, '');
+    if (!/viewBox/.test(svg)) svg = svg.replace('<svg', '<svg viewBox="0 0 95 36"');
+    if (m.svgFill) svg = svg.replace('<svg', '<svg fill="' + m.svgFill + '"');
+    blob = Utilities.newBlob(svg, 'image/svg+xml');
+    ext = 'svg';
+  }
+  if (ext === 'svg') blob.setContentType('image/svg+xml');
+  return carpeta.createFile(blob.setName('logo.' + ext));
 }

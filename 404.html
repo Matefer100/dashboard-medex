@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<base href="/dashboard-medexpert/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard MedExpert</title>
+<link rel="icon" href="logo-medexpert.png">
+<meta name="robots" content="noindex,nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Source+Serif+4:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f5f4;--ink:#2b2c2e;--mut:#66686b;--line:#e6e3e1;--side:#3a3b3d;--side2:#4B4D4F;--acc:#EA6533;--band:#4B4D4F;--card:#FCEDE6;--num:#4B4D4F;--pct:#EA6533}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:260px 1fr;grid-template-rows:100%}
+aside{background:var(--side);color:#fff;display:flex;flex-direction:column;padding:24px 0;overflow-y:auto}
+.brand{display:flex;align-items:center;gap:12px;margin:0 24px 10px}
+.brand img{width:56px;height:56px;background:#fff;border-radius:50%;padding:4px;flex:none}
+aside h1{font-size:22px;line-height:1.1;font-weight:800;margin:0}
+aside h1 span{color:var(--acc)}
+aside p{margin:0 24px 24px;color:#c9cacb;font-size:14px}
+nav a{display:flex;align-items:center;gap:12px;padding:12px 24px;color:#e4e4e5;text-decoration:none;border-left:4px solid transparent;min-height:44px}
+nav a:hover{background:var(--side2);color:#fff}
+nav a[aria-current=page]{background:var(--side2);color:#fff;border-left-color:var(--acc);font-weight:600}
+nav i{width:10px;height:10px;border-radius:50%;background:#8a8c8f;flex:none}
+nav a[aria-current=page] i{background:var(--acc)}
+aside small{margin-top:auto;padding:24px 24px 12px;color:#a9abad;font-size:13px}
+.clogo{margin:0 24px 12px;background:#fff;border-radius:12px;padding:12px 16px;display:flex;align-items:center;justify-content:center;height:88px}
+.clogo img{max-width:100%;max-height:64px;object-fit:contain}
+.clogo.none{background:none;padding:0 0 4px;justify-content:flex-start}
+.cname{margin:0 24px 6px;font-size:22px;line-height:1.15;font-weight:800}
+.by{display:flex;align-items:center;gap:8px;padding:0 24px 20px;color:#a9abad;font-size:12px}
+.by img{width:24px;height:24px;background:#fff;border-radius:50%;padding:2px}
+.by[hidden]{display:none}
+nav a[aria-current=page]{border-left-color:var(--mark,var(--acc))}
+nav a[aria-current=page] i{background:var(--mark,var(--acc))}
+main{display:flex;flex-direction:column;height:100%;overflow:hidden}
+header{padding:20px 28px;border-bottom:3px solid var(--acc);background:#fff;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
+header h2{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+header span{color:var(--mut);font-size:14px}
+#upd{margin-left:auto}
+#ref{font:inherit;font-size:14px;font-weight:600;color:var(--acc);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer}
+#body{flex:1;overflow-y:auto;padding:24px 28px 48px}
+#body>*{max-width:1240px}
+.band{background:var(--band);color:#fff;font-weight:700;padding:10px 16px;margin:28px 0 14px;font-size:17px}
+.band:first-child{margin-top:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px}
+.kpi{background:var(--card);padding:12px 16px 14px;display:flex;flex-direction:column;gap:6px}
+.kpi b{font-size:13px;font-weight:600;color:#6b6d70;line-height:1.3}
+.kpi div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:auto}
+.kpi strong{font:700 34px/1.1 'Source Serif 4',Cambria,serif;color:var(--num)}
+.kpi em{font:700 20px/1 'Source Serif 4',Cambria,serif;color:var(--pct);font-style:normal}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px;margin-top:16px}
+.chart{background:#fff;border:1px solid #e2dfdc;border-radius:12px;padding:14px 16px;height:320px;display:flex;flex-direction:column}
+.chart h3{margin:0 0 8px;font-size:14px;text-align:center;font-weight:700}
+.chart .c{flex:1;position:relative}
+.chart p{flex:1;display:grid;place-content:center;color:var(--mut);margin:0;font-size:14px}
+.msg{color:var(--mut);padding:40px 0}
+@media(max-width:820px){
+ body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+ aside{padding:12px 0 0}aside p,aside small{display:none}
+ aside h1{font-size:18px}
+ nav{display:flex;overflow-x:auto}
+ nav a{flex:none;border-left:0;border-bottom:4px solid transparent;padding:10px 14px}
+ nav a[aria-current=page]{border-bottom-color:var(--acc)}
+ .brand{margin:0 16px 8px}.brand img{width:40px;height:40px}
+ .clogo{margin:0 16px 8px;height:56px;padding:8px 12px;max-width:220px}.clogo img{max-height:40px}.cname{margin:0 16px 8px;font-size:18px}.by{display:none}
+ nav a[aria-current=page]{border-bottom-color:var(--mark,var(--acc))}
+ header{padding:14px 16px}header h2{font-size:24px}#body{padding:16px}
+ .kpi strong{font-size:28px}
+}
+</style>
+</head>
+<body>
+<aside>
+ <div id="marca"><div class="brand"><img src="logo-medexpert.png" alt="Logo MedExpert"><h1>Med<span>Expert</span></h1></div></div>
+ <p id="cli">Salud ocupacional · datos en vivo desde Google Sheets</p>
+ <nav id="nav"></nav>
+ <small>Los tableros se actualizan solos cuando alguien edita las planillas en Google Drive.</small>
+ <div class="by" id="by" hidden><img src="logo-medexpert.png" alt="">Gestionado por MedExpert</div>
+</aside>
+<main>
+ <header><h2 id="title">Cargando…</h2><span id="sub"></span><span id="upd"></span><button id="ref" type="button">Actualizar</button></header>
+ <div id="body"><div class="msg">Cargando datos…</div></div>
+</main>
+<script src="chart.umd.min.js?v=1"></script>
+<script src="google-config.js?v=5"></script>
+<script>
+{
+const AREAS=[
+ {id:'restricciones',area:'Restricciones médicas',detalle:'Casos, tipos de restricción y seguimiento',color:'#e6261f'},
+ {id:'ausentismo',area:'Ausentismo',detalle:'Días perdidos, causas y tendencia',color:'#0a5cff'},
+ {id:'incidentes',area:'Incidentes y accidentes',detalle:'Casos abiertos, cierre y causas',color:'#ffb400'},
+ {id:'vulnerables',area:'Grupos vulnerables',nombre:'Población vulnerable',detalle:'Grupos de riesgo y controles',color:'#00a05a'},
+ {id:'medicacion',area:'Inventario de medicación',detalle:'Stock, consumos y vencimientos',color:'#8f5cff'},
+ {id:'insumos',area:'Insumos y equipos',nombre:'Seguimiento de insumos',detalle:'Mantenimiento, calibración y textiles',color:'#00a3c4'},
+ {id:'oxigeno',area:'Oxígeno portátil',detalle:'Verificación quincenal',color:'#ff6a3d'}];
+const PAL=['#EA6533','#4B4D4F','#F4A582','#9C9EA1','#B8461C','#2E2F31','#F8CDB8','#C9CACC','#D9854F','#6E7073'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nav=document.getElementById('nav'),body=document.getElementById('body');
+nav.innerHTML=AREAS.map(a=>`<a href="${esc(location.pathname+location.search)}#${a.id}" style="--c:${a.color}"><i></i>${esc(a.nombre||a.area)}</a>`).join('');
+let rows=null,charts=[],last=0;
+// Cliente: enlace corto /dashboard-medexpert/afese (404.html) o google.html?cliente=afese
+// sin cliente = Confiteca (enlace original)
+const RUTA=decodeURIComponent(location.pathname.replace(/^\/dashboard-medexpert\//,'').split('/').filter(Boolean)[0]||'');
+const CLI_ID=(new URLSearchParams(location.search).get('cliente')||(/\.html?$/i.test(RUTA)?'':RUTA)||'confiteca').toLowerCase();
+let cliente=null;
+async function getCliente(){
+ if(cliente)return cliente;
+ if(typeof CLIENTES_URL!=='undefined'){
+  try{const r=await fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'});if(r.ok){
+   const c=parseCSV(await r.text()).find(x=>(x.id||'').toLowerCase()===CLI_ID);
+   if(c&&c.datos)return cliente={nombre:c.nombre,url:`https://docs.google.com/spreadsheets/d/${c.datos}/export?format=csv&gid=0`,color:c.color,oscuro:c.oscuro,logo:c.logo,fondo:c.fondo}}}catch(e){}
+ }
+ if(CLI_ID==='confiteca')return cliente={nombre:'Confiteca',url:DATA_URL};
+ return null}
+
+// Colores y logo de la empresa (columnas color, oscuro, logo, fondo del registro)
+const hexRgb=h=>{h=String(h||'').trim().replace('#','');if(h.length===3)h=[...h].map(c=>c+c).join('');return /^[0-9a-f]{6}$/i.test(h)?[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)):null};
+const rgbHex=a=>'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');
+const mix=(a,b,t)=>rgbHex(hexRgb(a).map((v,i)=>v+(hexRgb(b)[i]-v)*t));
+const lum=h=>{const c=hexRgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const contraste=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function legible(c,fondo,min){let x=c;for(let i=0;i<20&&contraste(x,fondo)<min;i++)x=mix(x,'#000000',.1);return x}
+function aplicarMarca(c){
+ const marca=document.getElementById('marca'),by=document.getElementById('by'),col=hexRgb(c.color)?rgbHex(hexRgb(c.color)):null;
+ if(col){
+  let side=hexRgb(c.oscuro)?rgbHex(hexRgb(c.oscuro)):mix(col,'#141414',.8);
+  if(contraste(side,'#ffffff')<7)side=legible(side,'#ffffff',7);
+  const r=document.documentElement.style,acc=legible(col,'#ffffff',4.5);
+  r.setProperty('--acc',acc);r.setProperty('--pct',acc);r.setProperty('--mark',contraste(col,side)>=3?col:mix(col,'#ffffff',.5));
+  r.setProperty('--side',side);r.setProperty('--side2',mix(side,'#ffffff',.1));r.setProperty('--band',side);r.setProperty('--num',side);
+  r.setProperty('--card',mix(col,'#ffffff',.9));
+  PAL.splice(0,PAL.length,col,side,mix(col,'#ffffff',.45),'#9C9EA1',mix(col,'#000000',.3),mix(side,'#ffffff',.35),mix(col,'#ffffff',.7),'#C9CACC',mix(col,'#888888',.5),'#6E7073');
+ }
+ if(c.logo){
+  const f=String(c.fondo||'').trim(),sinFondo=/^(none|ninguno|no)$/i.test(f);
+  marca.innerHTML=`<div class="clogo${sinFondo?' none':''}"${!sinFondo&&f?` style="background:${esc(f)}"`:''}><img src="${esc(c.logo)}" alt="Logo ${esc(c.nombre)}"></div>`;
+  marca.querySelector('img').onerror=()=>{marca.innerHTML=`<div class="cname">${esc(c.nombre)}</div>`};
+  by.hidden=false;
+ }else if(col){marca.innerHTML=`<div class="cname">${esc(c.nombre)}</div>`;by.hidden=false}
+}
+
+function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+ if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+ else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;row.push(f);out.push(row);row=[];f=''}else f+=c}
+ if(f||row.length){row.push(f);out.push(row)}
+ const h=out.shift();return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
+function num(v){if(v==null||v==='')return null;let s=String(v).trim(),p=s.endsWith('%');s=s.replace('%','').replace(/\s/g,'');
+ if(s.includes(',')&&s.includes('.'))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(',','.');
+ const n=parseFloat(s);return isNaN(n)?null:(p?n/100:n)}
+const isPct=f=>/%/.test(f||'');
+// Ausentismo: siempre máximo dos decimales (porcentajes con dos decimales fijos)
+const DEC2=new Set(['Ausentismo']);let curArea='';
+function fmt2(n,pct){if(n==null)return '—';return pct?(n*100).toLocaleString('es',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':n.toLocaleString('es',{maximumFractionDigits:2})}
+function fmt(n,f){if(n==null)return '—';if(DEC2.has(curArea))return fmt2(n,isPct(f));if(isPct(f))return (n*100).toLocaleString('es',{maximumFractionDigits:/0\.0/.test(f)?2:0})+'%';return n.toLocaleString('es',{maximumFractionDigits:1})}
+
+function kpiCard(r){let t=(r.Texto||'').trim(),main=t,pct='';
+ if(t.includes('·')){[main,pct]=t.split('·').map(s=>s.trim())}
+ if(!main){const n=num(r.Valor);main=n==null?'—':fmt(n,r.Formato)}
+ else if(DEC2.has(r.Area)){const n=num(main);if(n!=null&&/^[\d\s.,%-]+$/.test(main))main=fmt2(n,isPct(r.Formato)||/%/.test(r.Bloque)||main.endsWith('%'))}
+ return `<div class="kpi"><b>${esc(r.Bloque)}</b><div><strong>${esc(main)}</strong>${pct?`<em>${esc(pct)}</em>`:''}</div></div>`}
+
+function render(){
+ charts.forEach(c=>c.destroy());charts=[];
+ const a=AREAS.find(x=>x.id===location.hash.slice(1))||AREAS[0];
+ for(const l of nav.children){if(l.hash==='#'+a.id)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')}
+ curArea=a.area;document.getElementById('title').textContent=a.nombre||a.area;
+ document.getElementById('sub').textContent=a.detalle;
+ document.title=(a.nombre||a.area)+(cliente?' · '+cliente.nombre:'')+' · Dashboard MedExpert';
+ if(!rows)return;
+ const rs=rows.filter(r=>r.Area===a.area).sort((x,y)=>(+x.Pos)-(+y.Pos));
+ if(!rs.length){body.innerHTML='<div class="msg">No hay datos para esta área.</div>';return}
+ const secs=[];for(const r of rs){const s=(r.Pagina.split('·')[1]||r.Pagina).trim();let S=secs.find(x=>x.name===s);if(!S)secs.push(S={name:s,kpi:[],g:new Map()});
+  if(r.Slot==='KPI')S.kpi.push(r);else{if(!S.g.has(r.Slot))S.g.set(r.Slot,[]);S.g.get(r.Slot).push(r)}}
+ const todo=[];let html='';
+ secs.forEach((S,si)=>{html+=`<div class="band">${esc(S.name)}</div>`;
+  if(S.kpi.length)html+=`<div class="kpis">${S.kpi.map(kpiCard).join('')}</div>`;
+  if(S.g.size){html+='<div class="charts">';
+   [...S.g.values()].forEach((g,gi)=>{const id=`c${si}_${gi}`;html+=`<div class="chart"><h3>${esc(g[0].Bloque)}</h3><div class="c" id="${id}"></div></div>`;todo.push([id,g])});html+='</div>'}});
+ body.innerHTML=html;
+ todo.forEach(([id,g])=>draw(document.getElementById(id),g));
+}
+function draw(box,g){
+ const kind=(g[0].Tipo.split(':')[1]||'bar'),f=g[0].Formato;
+ g=g.filter(r=>r.Categoria!=='(vacío)');
+ const cats=[...new Set(g.sort((x,y)=>(+x.Orden)-(+y.Orden)||(+x.Pos)-(+y.Pos)).map(r=>r.Categoria))];
+ const series=[...new Set(g.map(r=>r.Serie||'Valor'))];
+ const total=g.reduce((s,r)=>s+(num(r.Valor)||0),0);
+ if(!cats.length||total===0){box.outerHTML='<p>Sin datos todavía</p>';return}
+ const ds=series.map((s,i)=>({label:s,data:cats.map(c=>{const r=g.find(x=>x.Categoria===c&&(x.Serie||'Valor')===s);return r?num(r.Valor)||0:0}),
+  backgroundColor:kind==='pie'?cats.map((_,j)=>PAL[j%PAL.length]):PAL[i%PAL.length],borderColor:kind==='line'?PAL[i]:'#fff',borderWidth:kind==='line'?3:(kind==='pie'?2:0),borderRadius:kind==='pie'||kind==='line'?0:4,tension:.3,pointRadius:4,pointBackgroundColor:PAL[i]}));
+ const cv=document.createElement('canvas');box.appendChild(cv);
+ const pct=isPct(f),tick=v=>DEC2.has(curArea)?fmt2(v,pct):(pct?Math.round(v*100)+'%':v);
+ const type=kind==='pie'?'doughnut':kind==='line'?'line':'bar';
+ const horiz=kind==='bar';
+ charts.push(new Chart(cv,{type,data:{labels:cats,datasets:ds},options:{maintainAspectRatio:false,indexAxis:(horiz||kind==='stack')?'y':'x',
+  plugins:{legend:{display:series.length>1||type==='doughnut',position:'bottom',labels:{boxWidth:12,font:{family:'Figtree'}}},
+   tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmt(c.raw,f)}`}}},
+  scales:type==='doughnut'?{}:axes(kind==='bar'||kind==='stack',kind==='stack',tick)}}));
+}
+function axes(h,st,tick){const F={family:'Figtree'};
+ const val={stacked:st,beginAtZero:true,grid:{color:'#eceeed'},ticks:{font:F,callback:tick}},cat={stacked:st,grid:{display:false},ticks:{font:F,autoSkip:false}};
+ return h?{x:val,y:cat}:{x:cat,y:val}}
+async function load(){
+ const c=await getCliente();
+ if(!c){body.innerHTML='<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>';document.getElementById('title').textContent='Dispensario no encontrado';return}
+ document.getElementById('cli').textContent='Salud ocupacional · '+c.nombre;
+ if(!aplicarMarca.hecho){aplicarMarca.hecho=1;aplicarMarca(c)}
+ try{const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+  rows=parseCSV(await r.text());last=Date.now();
+  document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()}
+ catch(e){body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>'}
+}
+const EVERY=3*60*1000;
+addEventListener('hashchange',render);
+document.getElementById('ref').addEventListener('click',load);
+setInterval(()=>{if(!document.hidden&&Date.now()-last>=EVERY)load()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>=EVERY)load()});
+render();load();
+}
+</script>
+</body>
+</html>
