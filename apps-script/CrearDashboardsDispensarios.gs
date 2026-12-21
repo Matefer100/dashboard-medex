@@ -248,7 +248,12 @@ function ponerMarcas() {
       if (logo) {
         logo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
         // SVG: Drive lo convierte en miniatura cuadrada con mucho margen, así que va incrustado tal cual
-        const svg = logo.getMimeType() === 'image/svg+xml' ? 'data:image/svg+xml;base64,' + Utilities.base64Encode(logo.getBlob().getBytes()) : '';
+        let svg = '';
+        if (logo.getMimeType() === 'image/svg+xml') {
+          let x = logo.getBlob().getDataAsString();
+          if (!/xmlns=/.test(x)) x = x.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+          svg = 'data:image/svg+xml;base64,' + Utilities.base64Encode(x, Utilities.Charset.UTF_8);
+        }
         r[ix('logo')] = svg && svg.length < 45000 ? svg : 'https://drive.google.com/thumbnail?id=' + logo.getId() + '&sz=w600';
       }
     } catch (e) { avisos.push(id + ': ' + e.message); }
