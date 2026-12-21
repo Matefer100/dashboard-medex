@@ -209,7 +209,19 @@ function arreglarOxigeno() {
 // (por ejemplo logo.png) y vuelve a ejecutar ponerMarcas(). Los colores se pueden escribir a mano
 // en el registro; ponerMarcas() no pisa un color que ya tenga valor.
 const MARCA_COLS = ['color', 'oscuro', 'logo', 'fondo'];
+// Logos que nos pasó MedExpert (recortados), guardados en el respaldo de GitHub
+const R = 'https://raw.githubusercontent.com/Matefer100/dashboard-confiteca/dispensarios/logos/';
 const MARCAS = {
+  'afese': { color: '#1F3A6B', url: R + 'afese.png' },
+  'anefi': { color: '#3A3A3A', oscuro: '#1E1E1E', url: R + 'anefi.png' },
+  'condamine': { color: '#1A23A8', url: R + 'condamine.png' },
+  'grafandina': { color: '#5E9E78', url: R + 'grafandina.png' },
+  'grupo-atlas': { color: '#13934A', url: R + 'grupo-atlas.png' },
+  'ilsa': { color: '#C00018', oscuro: '#1E1E1E', url: R + 'ilsa.png' },
+  'multiapoyo': { color: '#C8104C', oscuro: '#0D1A6E', url: R + 'multiapoyo.png' },
+  'novovasos': { color: '#5B2A86', url: R + 'novovasos.png' },
+  'sgf': { color: '#1890D8', oscuro: '#171B36', fondo: 'none', url: R + 'sgf.png' },
+  'technofilms': { color: '#1F4FA0', oscuro: '#0C1244', fondo: 'none', url: R + 'technofilms.png' },
   'confiteca':    { color: '#E63946', url: 'https://www.confiteca.com/Assets/confiteca/confiteca_logo/confiteca_logo.png' },
   'aon':          { color: '#EB0017', oscuro: '#262836', url: 'https://www.aon.com/lib/icons/symbol-defs.svg', svgId: 'aon-logo', svgFill: '#EB0017' },
   'bimbo':        { color: '#0033A0', url: 'https://grupobimbo.com/themes/custom/bimbo/logo.svg' },
