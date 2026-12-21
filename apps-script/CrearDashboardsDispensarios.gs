@@ -220,7 +220,7 @@ const MARCAS = {
   'ilsa': { color: '#C00018', oscuro: '#1E1E1E', url: R + 'ilsa.png' },
   'multiapoyo': { color: '#C8104C', oscuro: '#0D1A6E', url: R + 'multiapoyo.png' },
   'novovasos': { color: '#5B2A86', url: R + 'novovasos.png' },
-  'sgf': { color: '#1890D8', oscuro: '#171B36', fondo: 'none', url: R + 'sgf.png' },
+  'sgf': { color: '#1890D8', oscuro: '#171B36', fondo: 'none', url: R + 'sgf.png', renovar: true },
   'technofilms': { color: '#1F4FA0', oscuro: '#0C1244', fondo: 'none', url: R + 'technofilms.png' },
   'confiteca':    { color: '#E63946', url: 'https://www.confiteca.com/Assets/confiteca/confiteca_logo/confiteca_logo.png' },
   'aon':          { color: '#EB0017', oscuro: '#262836', url: 'https://www.aon.com/lib/icons/symbol-defs.svg', svgId: 'aon-logo', svgFill: '#EB0017' },
@@ -256,6 +256,8 @@ function ponerMarcas() {
         const f = it.next();
         if (/^logo/i.test(f.getName()) && /^image\//.test(f.getMimeType())) { logo = f; break; }
       }
+      // renovar: vuelve a bajar el logo (cuando cambiamos la imagen en el respaldo)
+      if (logo && m.renovar && /^logo\./.test(logo.getName())) { logo.setTrashed(true); logo = null; }
       if (!logo && m.url) logo = descargarLogo_(m, carpeta);
       if (logo) {
         logo.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
