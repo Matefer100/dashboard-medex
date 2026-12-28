@@ -3,14 +3,10 @@
 //   producción → medexpert-ec.github.io/dashboard-medexpert (Google de MedExpert)
 const ENTORNO = /^matefer100\./i.test(location.hostname) ? 'pruebas' : 'produccion';
 
-// Acceso seguro (inicio de sesión con Google). Si SERVICIO_URL o GOOGLE_CLIENT_ID quedan vacíos,
-// la página funciona en modo abierto y lee las hojas compartidas "con el enlace".
+// Acceso con clave por dispensario. Si SERVICIO_URL queda vacío, la página funciona en modo
+// abierto y lee las hojas compartidas "con el enlace".
 const SERVICIO_URL = {
   pruebas: '',      // URL de la aplicación web de Apps Script (termina en /exec)
-  produccion: '',
-}[ENTORNO];
-const GOOGLE_CLIENT_ID = {
-  pruebas: '',      // ID de cliente OAuth (termina en .apps.googleusercontent.com)
   produccion: '',
 }[ENTORNO];
 

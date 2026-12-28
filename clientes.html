@@ -32,7 +32,7 @@ a:hover{background:#FCEDE6}a small{color:var(--mut);font-weight:400}
  <ul id="list"><li class="msg">Cargando…</li></ul>
 </main>
 <script src="google-config.js?v=6"></script>
-<script src="acceso.js?v=1"></script>
+<script src="acceso.js?v=2"></script>
 <script>
 {
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -46,9 +46,9 @@ function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.no
  list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a></li>`).join(''):'<li class="msg">Sin resultados.</li>'}
 const orden=xs=>xs.filter(c=>c.id&&(c.datos||Acceso.on)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true,sensitivity:'base'}));
 const lista=Acceso.on
- ? Acceso.pedir({accion:'clientes'}).then(j=>j.clientes)
+ ? Acceso.pedir({accion:'clientes'},'_lista','Escribe la clave maestra de MedExpert para ver la lista de dispensarios.').then(j=>j.clientes)
  : fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(parseCSV);
-lista.then(xs=>{all=orden(xs);if(Acceso.on&&!all.length){Acceso.sinPermiso();return}show()})
+lista.then(xs=>{all=orden(xs);show()})
  .catch(()=>{list.innerHTML='<li class="msg">No se pudo cargar la lista. Revisa tu conexión.</li>'});
 q.addEventListener('input',show);
 }

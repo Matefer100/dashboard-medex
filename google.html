@@ -86,7 +86,7 @@ header span{color:var(--mut);font-size:14px}
 </main>
 <script src="chart.umd.min.js?v=1"></script>
 <script src="google-config.js?v=6"></script>
-<script src="acceso.js?v=1"></script>
+<script src="acceso.js?v=2"></script>
 <script>
 {
 const AREAS=[
@@ -197,7 +197,7 @@ function axes(h,st,tick){const F={family:'Figtree'};
  return h?{x:val,y:cat}:{x:cat,y:val}}
 // Trae el cliente y su tabla de datos: con acceso seguro, del servicio de datos; si no, de las hojas
 async function obtener(){
- if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID});return {c:cliente=j.cliente,txt:j.csv}}
+ if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'Escribe la clave de este dispensario para ver sus datos.');return {c:cliente=j.cliente,txt:j.csv}}
  const c=await getCliente();if(!c)return {c:null};
  const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
  return {c,txt:await r.text()}}
@@ -205,7 +205,6 @@ async function load(){
  let o;
  try{o=await obtener()}
  catch(e){
-  if(e&&e.error==='sinpermiso'){Acceso.sinPermiso(e.correo);return}
   body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>';return}
  const c=o.c;
  if(!c){body.innerHTML='<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>';document.getElementById('title').textContent='Dispensario no encontrado';return}
@@ -214,13 +213,13 @@ async function load(){
  rows=parseCSV(o.txt);last=Date.now();
  document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()
 }
-// Con acceso seguro: correo de la sesión y botón para salir, al pie de la barra lateral
+// Con clave: botón para salir (olvida la clave en este equipo), al pie de la barra lateral
 function sesion(){
  if(!Acceso.on)return;
  const pie=document.querySelector('aside small');
- pie.textContent='';const t=document.createElement('span');t.textContent=Acceso.correo();
- const b=document.createElement('button');b.type='button';b.className='salir';b.textContent='Cerrar sesión';b.onclick=Acceso.salir;
- pie.append(t,document.createElement('br'),b)}
+ pie.textContent='';
+ const b=document.createElement('button');b.type='button';b.className='salir';b.textContent='Cerrar sesión';b.onclick=()=>Acceso.salir(CLI_ID);
+ pie.append(b)}
 const EVERY=3*60*1000;
 addEventListener('hashchange',render);
 document.getElementById('ref').addEventListener('click',load);

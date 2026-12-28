@@ -66,7 +66,7 @@ function crearDashboards() {
     filas.push([slug_(nombre), nombre, datos.getId(), carpeta.getId()]);
   }
 
-  // Conserva las columnas extra (color, oscuro, logo, fondo, correos…) que ya estaban en el registro
+  // Conserva las columnas extra (color, oscuro, logo, fondo, clave…) que ya estaban en el registro
   const viejo = registro.getDataRange().getValues();
   const cabVieja = (viejo[0] || []).map(String);
   const extras = cabVieja.slice(4).filter(String);
@@ -75,7 +75,9 @@ function crearDashboards() {
   viejo.slice(1).forEach(r => { if (r[0]) previas[r[0]] = r; });
   const completas = filas.map(f => f.concat(extras.map(c => {
     const r = previas[f[0]], i = cabVieja.indexOf(c);
-    return r && i >= 0 ? r[i] : '';
+    const v = r && i >= 0 ? r[i] : '';
+    // Cada dispensario nuevo recibe su clave de acceso automáticamente
+    return c === 'clave' && !String(v).trim() ? claveNueva_() : v;
   })));
   const encabezado = ['id', 'nombre', 'datos', 'carpeta'].concat(extras);
   // Escribe encima sin vaciar antes, para que la página nunca lea un registro vacío
@@ -107,7 +109,7 @@ function copiarCliente_(carpeta, nombre, fuentesModelo, datosModelo) {
   for (const [viejo, nuevo] of Object.entries(mapa)) formula = formula.split(viejo).join(nuevo);
   celda.setFormula(formula);
   for (const id of Object.values(mapa)) permitirImportrange_(datos.getId(), id);
-  // Modo abierto: la página lee la hoja directo. Con acceso seguro (CLIENT_ID puesto) queda privada.
+  // Modo abierto: la página lee la hoja directo. Con acceso seguro queda privada.
   if (!accesoSeguro_()) datos.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return datos;
 }
@@ -136,9 +138,9 @@ function permitirImportrange_(destino, fuente) {
   });
 }
 
-// true cuando ServicioDatos.gs tiene CLIENT_ID: las hojas ya no se comparten con el enlace
+// true después de cerrarAccesos(): las hojas ya no se comparten con el enlace
 function accesoSeguro_() {
-  return typeof CLIENT_ID !== 'undefined' && !!CLIENT_ID;
+  return PropertiesService.getScriptProperties().getProperty('ACCESO_SEGURO') === 'si';
 }
 
 function hojasDe_(carpeta) {
@@ -226,7 +228,7 @@ function arreglarOxigeno() {
 // en el registro; ponerMarcas() no pisa un color que ya tenga valor.
 const MARCA_COLS = ['color', 'oscuro', 'logo', 'fondo'];
 // Columnas que se escriben a mano en el registro y el script nunca borra
-const EXTRA_COLS = ['correos'];
+const EXTRA_COLS = ['clave'];
 // Logos que nos pasó MedExpert (recortados), guardados en el respaldo de GitHub
 const R = 'https://raw.githubusercontent.com/Matefer100/dashboard-confiteca/dispensarios/logos/';
 const MARCAS = {

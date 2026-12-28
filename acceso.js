@@ -1,104 +1,89 @@
-// Acceso seguro a los dashboards: inicio de sesión con Google + servicio de datos (Apps Script).
-// Se activa solo si google-config.js define SERVICIO_URL y GOOGLE_CLIENT_ID; si no, la página
-// sigue leyendo las hojas como antes (modo abierto).
+// Acceso con clave por dispensario.
+// Se activa solo si google-config.js define SERVICIO_URL; si no, la página sigue leyendo las hojas
+// compartidas como antes (modo abierto). La clave se pide una vez y se recuerda en este equipo
+// (o solo en esta pestaña, si la persona desmarca "Recordar").
 const Acceso = (() => {
-  const on = typeof SERVICIO_URL !== 'undefined' && !!SERVICIO_URL && typeof GOOGLE_CLIENT_ID !== 'undefined' && !!GOOGLE_CLIENT_ID;
-  const K = 'mx_acceso';
-  let ses = null;
-  try { ses = JSON.parse(sessionStorage.getItem(K) || 'null') } catch (e) {}
-  let pend = null, capa = null;
+  const on = typeof SERVICIO_URL !== 'undefined' && !!SERVICIO_URL;
+  const K = a => 'mx_clave_' + a;
+  const leer = a => localStorage.getItem(K(a)) || sessionStorage.getItem(K(a)) || '';
+  const olvidar = a => { localStorage.removeItem(K(a)); sessionStorage.removeItem(K(a)) };
+  let capa = null;
 
-  const valida = () => ses && ses.token && Date.now() < ses.exp - 60000;
-  const correo = () => (ses && ses.correo) || '';
-
-  function guardar(token) {
-    const b = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    const p = JSON.parse(decodeURIComponent(escape(atob(b))));
-    ses = { token, exp: p.exp * 1000, correo: p.email || '' };
-    sessionStorage.setItem(K, JSON.stringify(ses));
+  function crearCapa() {
+    capa = document.createElement('div');
+    capa.id = 'acceso';
+    capa.setAttribute('role', 'dialog');
+    capa.setAttribute('aria-modal', 'true');
+    capa.setAttribute('aria-labelledby', 'acceso-t');
+    capa.innerHTML = '<form class="acc-caja" novalidate><img src="logo-medexpert.png" alt="Logo MedExpert">' +
+      '<h2 id="acceso-t">Dashboard MedExpert</h2><p id="acceso-m"></p>' +
+      '<label for="acceso-c">Clave de acceso</label>' +
+      '<input id="acceso-c" type="password" autocomplete="current-password" required>' +
+      '<p id="acceso-e" role="alert"></p>' +
+      '<label class="acc-rec"><input id="acceso-r" type="checkbox" checked> Recordar en este equipo</label>' +
+      '<button type="submit">Entrar</button></form>';
+    const st = document.createElement('style');
+    st.textContent = '#acceso{position:fixed;inset:0;z-index:50;background:#3a3b3d;display:grid;place-items:center;padding:24px}' +
+      '#acceso[hidden]{display:none}' +
+      '.acc-caja{background:#fff;border-radius:16px;box-shadow:inset 0 6px 0 #EA6533;padding:36px 28px 28px;max-width:400px;width:100%;text-align:center;font:16px/1.5 Figtree,system-ui,sans-serif;color:#2b2c2e;display:flex;flex-direction:column;gap:8px}' +
+      '.acc-caja img{width:72px;height:72px;align-self:center}.acc-caja h2{margin:4px 0 0;font-size:24px;font-weight:800}' +
+      '#acceso-m{margin:0 0 12px;color:#66686b}.acc-caja>label{text-align:left;font-weight:600;font-size:14px}' +
+      '#acceso-c{font:inherit;padding:10px 14px;border:1px solid #c9c6c3;border-radius:8px;min-height:44px}' +
+      '#acceso-c:focus{outline:2px solid #EA6533;outline-offset:1px}' +
+      '#acceso-e{margin:0;min-height:1.5em;color:#B8461C;font-size:14px;text-align:left}' +
+      '.acc-rec{display:flex;align-items:center;gap:8px;font-size:14px;color:#66686b;text-align:left}' +
+      '.acc-rec input{width:18px;height:18px;accent-color:#EA6533}' +
+      '.acc-caja button{margin-top:8px;font:inherit;font-weight:700;color:#fff;background:#EA6533;border:0;border-radius:8px;min-height:44px;cursor:pointer}' +
+      '.acc-caja button:hover{background:#B8461C}.acc-caja button:disabled{opacity:.6;cursor:wait}';
+    document.head.appendChild(st);
+    document.body.appendChild(capa);
   }
-  function olvidar() { ses = null; sessionStorage.removeItem(K) }
 
-  function cargarGIS() {
-    return new Promise((ok, ko) => {
-      if (window.google && google.accounts && google.accounts.id) return ok();
-      const s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client';
-      s.async = true; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el inicio de sesión de Google'));
-      document.head.appendChild(s);
+  // Muestra el formulario y resuelve con la clave escrita
+  function pedirClave(texto, error) {
+    if (!capa) crearCapa();
+    capa.hidden = false;
+    capa.querySelector('#acceso-m').textContent = texto;
+    capa.querySelector('#acceso-e').textContent = error || '';
+    const form = capa.querySelector('form'), inp = capa.querySelector('#acceso-c'), btn = capa.querySelector('button');
+    btn.disabled = false; inp.value = ''; inp.focus();
+    return new Promise(res => {
+      form.onsubmit = ev => {
+        ev.preventDefault();
+        const clave = inp.value.trim();
+        if (!clave) { capa.querySelector('#acceso-e').textContent = 'Escribe la clave.'; return }
+        btn.disabled = true;
+        res({ clave, recordar: capa.querySelector('#acceso-r').checked });
+      };
     });
   }
 
-  // Pantalla de inicio de sesión (tapa la página hasta que la persona entra)
-  function mostrar(texto, conBoton) {
-    if (!capa) {
-      capa = document.createElement('div');
-      capa.id = 'acceso';
-      capa.setAttribute('role', 'dialog');
-      capa.setAttribute('aria-modal', 'true');
-      capa.setAttribute('aria-labelledby', 'acceso-t');
-      capa.innerHTML = '<div class="acc-caja"><img src="logo-medexpert.png" alt="Logo MedExpert">' +
-        '<h2 id="acceso-t">Dashboard MedExpert</h2><p id="acceso-m"></p><div id="acceso-b"></div>' +
-        '<button type="button" id="acceso-otra" hidden>Usar otra cuenta</button></div>';
-      const st = document.createElement('style');
-      st.textContent = '#acceso{position:fixed;inset:0;z-index:50;background:#3a3b3d;display:grid;place-items:center;padding:24px}' +
-        '.acc-caja{background:#fff;border-radius:16px;box-shadow:inset 0 6px 0 #EA6533;padding:36px 28px 32px;max-width:420px;width:100%;text-align:center;font:16px/1.5 Figtree,system-ui,sans-serif;color:#2b2c2e}' +
-        '.acc-caja img{width:72px;height:72px}.acc-caja h2{margin:8px 0 4px;font-size:24px;font-weight:800}' +
-        '.acc-caja p{margin:0 0 20px;color:#66686b}#acceso-b{display:flex;justify-content:center;min-height:44px}' +
-        '#acceso-otra{margin-top:16px;font:inherit;font-weight:600;color:#EA6533;background:none;border:1px solid #e6e3e1;border-radius:8px;padding:8px 16px;min-height:44px;cursor:pointer}' +
-        '#acceso[hidden],#acceso-b[hidden],#acceso-otra[hidden]{display:none}';
-      document.head.appendChild(st);
-      document.body.appendChild(capa);
-      capa.querySelector('#acceso-otra').addEventListener('click', salir);
-    }
-    capa.hidden = false;
-    capa.querySelector('#acceso-m').textContent = texto;
-    capa.querySelector('#acceso-b').hidden = !conBoton;
-    capa.querySelector('#acceso-otra').hidden = conBoton;
-  }
-  function ocultar() { if (capa) capa.hidden = true }
-
-  async function entrar() {
-    if (valida()) return ses.token;
-    if (pend) return pend;
-    pend = (async () => {
-      mostrar('Inicia sesión con tu cuenta de Google para ver los datos.', true);
-      await cargarGIS();
-      return new Promise(res => {
-        google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          auto_select: true,
-          use_fedcm_for_prompt: true,
-          callback: r => { guardar(r.credential); ocultar(); res(ses.token) },
-        });
-        google.accounts.id.renderButton(capa.querySelector('#acceso-b'),
-          { theme: 'filled_blue', size: 'large', text: 'signin_with', shape: 'pill', locale: 'es' });
-        google.accounts.id.prompt();
-      });
-    })();
-    try { return await pend } finally { pend = null }
-  }
-
-  // Pide algo al servicio de datos. Si la sesión venció, vuelve a pedir inicio de sesión una vez.
-  async function pedir(datos, reintento) {
-    const token = await entrar();
-    const r = await fetch(SERVICIO_URL, { method: 'POST', body: JSON.stringify(Object.assign({}, datos, { token })) });
+  async function llamar(datos) {
+    const r = await fetch(SERVICIO_URL, { method: 'POST', body: JSON.stringify(datos) });
     if (!r.ok) throw new Error('Servicio de datos: HTTP ' + r.status);
-    const j = await r.json();
-    if (j.error === 'sesion' && !reintento) { olvidar(); return pedir(datos, true) }
-    if (j.error) throw j;
-    return j;
+    return r.json();
   }
 
-  function sinPermiso(c) {
-    mostrar('La cuenta ' + (c || correo()) + ' no tiene acceso a este dashboard. Pide acceso a MedExpert o entra con otra cuenta.', false);
+  // ambito: id del dispensario, o '_lista' para la lista completa (clave maestra)
+  async function pedir(datos, ambito, texto) {
+    let clave = leer(ambito), error = '';
+    for (;;) {
+      if (!clave) {
+        const r = await pedirClave(texto, error);
+        clave = r.clave;
+        olvidar(ambito);
+        (r.recordar ? localStorage : sessionStorage).setItem(K(ambito), clave);
+      }
+      const j = await llamar(Object.assign({}, datos, { clave }));
+      if (!j.error) { if (capa) capa.hidden = true; return j }
+      olvidar(ambito); clave = '';
+      if (j.error === 'clave') error = 'Clave incorrecta. Revisa y vuelve a intentar.';
+      else if (j.error === 'bloqueado') error = 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.';
+      else throw j;
+    }
   }
 
-  function salir() {
-    olvidar();
-    try { google.accounts.id.disableAutoSelect() } catch (e) {}
-    location.reload();
-  }
+  function salir(ambito) { olvidar(ambito); location.reload() }
 
-  return { on, pedir, entrar, sinPermiso, salir, correo };
+  return { on, pedir, salir };
 })();

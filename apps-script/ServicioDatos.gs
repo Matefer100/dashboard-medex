@@ -1,23 +1,21 @@
 /**
- * MedExpert · Servicio de datos de los dashboards (acceso seguro)
+ * MedExpert · Servicio de datos de los dashboards (acceso con clave por dispensario)
  *
  * Va en el MISMO proyecto de Apps Script que CrearDashboardsDispensarios.gs (usa RAIZ_ID y REGISTRO).
- * La página web le manda la credencial de Google de la persona; el servicio comprueba con Google
- * que es auténtica, busca el correo en la columna "correos" del registro y devuelve solo los datos
- * de los dispensarios que esa persona puede ver. Las hojas pueden quedar privadas.
+ * La página web le manda el dispensario y la clave que escribió la persona; si la clave coincide con
+ * la columna "clave" del registro (o es la clave maestra de MedExpert), devuelve los datos de ese
+ * dispensario. Las hojas pueden quedar privadas.
+ *
+ * Propiedades del script (Configuración del proyecto > Propiedades del script):
+ *   CLAVE_MAESTRA  clave del personal de MedExpert: abre todos los dashboards y la lista
+ *   ACCESO_SEGURO  "si" cuando la página ya usa este servicio: desde ahí el script deja las hojas privadas
  *
  * Publicar: Implementar > Nueva implementación > Aplicación web
  *   Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario
  * y copiar la URL (/exec) en google-config.js (SERVICIO_URL).
  */
-
-// ID de cliente OAuth creado en Google Cloud (el mismo que GOOGLE_CLIENT_ID de google-config.js).
-// Se guarda en la propiedad del script CLIENT_ID. Mientras esté vacía, el acceso seguro está apagado.
-const CLIENT_ID = PropertiesService.getScriptProperties().getProperty('CLIENT_ID') || '';
-// Las cuentas de este dominio ven todos los dispensarios (personal de MedExpert)
-const DOMINIO_INTERNO = 'medexpert.com.ec';
-// Correos sueltos que también ven todo (por ejemplo, quien administra las pruebas)
-const ADMINS = (PropertiesService.getScriptProperties().getProperty('ADMINS') || '').split(/[\s,;]+/).filter(Boolean);
+const INTENTOS_MAX = 8;          // claves equivocadas seguidas antes de bloquear
+const BLOQUEO_SEG = 15 * 60;     // tiempo de bloqueo
 const CACHE_SEG = 60;
 
 function doGet() {
@@ -27,46 +25,42 @@ function doGet() {
 function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents) } catch (x) { return json_({ error: 'pedido' }) }
-  const correo = verificar_(req.token);
-  if (!correo) return json_({ error: 'sesion' });
-
-  const clientes = leerRegistro_();
-  const todo = correo.endsWith('@' + DOMINIO_INTERNO) || ADMINS.map(s => s.toLowerCase()).includes(correo);
-  const puede = c => todo || c.correos.includes(correo);
+  const clave = String(req.clave || '').trim();
+  const maestra = PropertiesService.getScriptProperties().getProperty('CLAVE_MAESTRA') || '';
+  const esMaestra = !!maestra && iguales_(clave, maestra);
   const publico = c => ({ id: c.id, nombre: c.nombre, logo: c.logo, fondo: c.fondo });
 
   if (req.accion === 'clientes') {
-    return json_({ correo, clientes: clientes.filter(puede).map(publico) });
+    if (bloqueado_('_lista')) return json_({ error: 'bloqueado' });
+    if (!esMaestra) { fallo_('_lista'); return json_({ error: 'clave' }) }
+    return json_({ clientes: leerRegistro_().map(publico) });
   }
   if (req.accion === 'datos') {
-    const id = String(req.cliente || '').toLowerCase();
-    const c = clientes.find(x => x.id === id);
-    // Mismo mensaje si no existe o si no tiene permiso: no revela qué dispensarios hay
-    if (!c || !puede(c)) return json_({ error: 'sinpermiso', correo });
-    return json_({ correo, cliente: publico(c), csv: csvDe_(c.datos) });
+    const id = String(req.cliente || '').toLowerCase().slice(0, 80);
+    if (bloqueado_(id)) return json_({ error: 'bloqueado' });
+    const c = leerRegistro_().find(x => x.id === id);
+    // Mismo mensaje si no existe o si la clave no coincide: no revela qué dispensarios hay
+    if (!c || !(esMaestra || (c.clave && iguales_(clave, c.clave)))) { fallo_(id); return json_({ error: 'clave' }) }
+    return json_({ cliente: publico(c), csv: csvDe_(c.datos) });
   }
   return json_({ error: 'pedido' });
 }
 
-// Comprueba la credencial (ID token) con Google. Devuelve el correo, o '' si no es válida.
-function verificar_(token) {
-  if (!token || typeof token !== 'string' || token.length > 4096) return '';
+function iguales_(a, b) {
+  a = String(a); b = String(b);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+}
+
+// Cuenta claves equivocadas por dispensario; después de INTENTOS_MAX se bloquea BLOQUEO_SEG
+function fallo_(id) {
   const cache = CacheService.getScriptCache();
-  const clave = 'tok_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, token));
-  const guardado = cache.get(clave);
-  if (guardado) return guardado;
-  const r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(token), { muteHttpExceptions: true });
-  if (r.getResponseCode() !== 200) return '';
-  const p = JSON.parse(r.getContentText());
-  const vence = Number(p.exp) * 1000;
-  if (!CLIENT_ID || p.aud !== CLIENT_ID) return '';
-  if (['accounts.google.com', 'https://accounts.google.com'].indexOf(p.iss) < 0) return '';
-  if (String(p.email_verified) !== 'true' || !p.email) return '';
-  if (!(vence > Date.now())) return '';
-  const correo = String(p.email).toLowerCase();
-  const seg = Math.min(21600, Math.floor((vence - Date.now()) / 1000));
-  if (seg > 30) cache.put(clave, correo, seg);
-  return correo;
+  const n = Number(cache.get('fallos_' + id) || 0) + 1;
+  cache.put('fallos_' + id, String(n), BLOQUEO_SEG);
+}
+function bloqueado_(id) {
+  return Number(CacheService.getScriptCache().get('fallos_' + id) || 0) >= INTENTOS_MAX;
 }
 
 // Lee el registro de clientes (con caché de 1 minuto)
@@ -85,7 +79,7 @@ function leerRegistro_() {
     datos: r[ix('datos')],
     logo: ix('logo') >= 0 ? r[ix('logo')] : '',
     fondo: ix('fondo') >= 0 ? r[ix('fondo')] : '',
-    correos: ix('correos') >= 0 ? String(r[ix('correos')]).toLowerCase().split(/[\s,;]+/).filter(Boolean) : [],
+    clave: ix('clave') >= 0 ? String(r[ix('clave')]).trim() : '',
   }));
   const txt = JSON.stringify(out);
   if (txt.length < 90000) cache.put('registro', txt, CACHE_SEG);
@@ -108,10 +102,21 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+// Clave nueva para un dispensario: 8 caracteres fáciles de dictar (sin 0/O ni 1/I/L)
+function claveNueva_() {
+  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now());
+  let s = '';
+  for (let i = 0; i < 8; i++) s += abc[(b[i] + 256) % abc.length];
+  return s.slice(0, 4) + '-' + s.slice(4);
+}
+
 // ---------------------------------------------------------------------------
 // Cerrar las hojas: quita "Cualquier persona con el enlace" del registro y de todas las hojas
-// _Datos_Dashboard. Ejecutar UNA vez cuando el acceso seguro ya funcione. Los logos siguen públicos.
+// _Datos_Dashboard y marca ACCESO_SEGURO = si. Ejecutar UNA vez cuando la página ya use claves.
+// Los logos siguen públicos.
 function cerrarAccesos() {
+  PropertiesService.getScriptProperties().setProperty('ACCESO_SEGURO', 'si');
   const raiz = DriveApp.getFolderById(RAIZ_ID);
   let n = 0;
   const cerrar = f => {
