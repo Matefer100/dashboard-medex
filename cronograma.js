@@ -10,7 +10,6 @@ const Cronograma = (() => {
   const PASO = 40;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const filtro = { estado: null, mes: '', proceso: '', ver: PASO };
-  let abierto = false;
 
   // Los planes traen textos pegados a la barra: "LEGALES |RENOVACION" → "LEGALES | RENOVACION"
   const aire = s => String(s || '').replace(/\s*\|\s*/g, ' | ').trim();
@@ -42,7 +41,6 @@ const Cronograma = (() => {
     st.textContent = '.cr-res{background:#fff;border:1px solid #e2dfdc;border-radius:12px;overflow:hidden}.cr-res table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}' +
       '.cr-res th,.cr-res td{padding:9px 16px;text-align:right;border-bottom:1px solid var(--line)}.cr-res th:first-child,.cr-res td:first-child{text-align:left}.cr-res thead th{font-size:13px;color:var(--mut)}.cr-res tbody th{font-weight:500}' +
       '.cr-res tfoot th,.cr-res tfoot td{font-weight:700;border-bottom:0;border-top:2px solid #c9c6c3}.cr-res .hoy{background:#FDF1EB}.cr-res .hoy th{font-weight:700}.cr-res .tarde{color:#B8461C;font-weight:700}.cr-res .cc{display:none}' +
-      '.cr-det{margin-top:18px}.cr-det>summary{cursor:pointer;font-weight:600;color:#B8461C;background:#fff;border:1px solid #c9c6c3;border-radius:8px;padding:11px 16px;display:inline-block;list-style:none}.cr-det>summary::-webkit-details-marker{display:none}.cr-det>summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}' +
       '@media(max-width:820px){.cr-res table{font-size:14px}.cr-res th,.cr-res td{padding:9px 7px}.cr-res thead th{font-size:12px}.cr-res .cl{display:none}.cr-res .cc{display:inline}}' +
       '.cr-nota{color:var(--mut);font-size:14px;margin:10px 0 0}' +
       '.cr-fil{display:flex;flex-wrap:wrap;gap:16px 24px;margin:4px 0 20px}.cr-fil label{font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;gap:8px;max-width:100%}' +
@@ -80,7 +78,6 @@ const Cronograma = (() => {
       '<div class="band">Resumen por mes</div><div class="cr-res"><table><thead><tr>' + col('Mes', 'Mes') + col('Programadas', 'Prog.') + col('Realizadas', 'Real.') + col('Pendientes', 'Pend.') + col('Reprogramadas', 'Repr.') + col('Cumplimiento', 'Cumpl.') +
       '</tr></thead><tbody>' + k.meses.map((m, i) => fila(MESES[i], m, i === k.actual ? 'hoy' : '')).join('') + '</tbody><tfoot>' + fila('Total', { ...A, pendiente: A.pendiente + A.retrasada, retrasada: 0 }, '') + '</tfoot></table></div>' +
       `<p class="cr-nota">${sinIniciar ? `El plan empieza en enero de ${cr.anio}, por eso todavía no hay tareas retrasadas. ` : ''}${A.retrasada ? `Las pendientes en naranja son de meses que ya terminaron: ${A.retrasada} en total están retrasadas. ` : ''}Una tarea reprogramada vuelve a contar en su mes nuevo y no baja el cumplimiento del mes original.</p>` +
-      `<details class="cr-det"${abierto ? ' open' : ''}><summary>Ver gráficos y lista de tareas</summary>` +
       '<div class="band">Cumplimiento por mes</div><div class="charts">' +
       '<div class="chart"><h3>Cumplimiento mensual (%)</h3><div class="c" id="cr-1"></div></div>' +
       '<div class="chart"><h3>Tareas por mes</h3><div class="c" id="cr-2"></div></div></div>' +
@@ -88,12 +85,7 @@ const Cronograma = (() => {
       '<div class="band">Detalle de tareas</div><div class="cr-fil">' +
       `<label>Estado<select id="cr-e">${op('', 'Todas', filtro.estado)}${Object.entries(EST).map(([v, e]) => op(v, e.pl, filtro.estado)).join('')}</select></label>` +
       `<label>Mes<select id="cr-m">${op('', 'Todo el año', filtro.mes)}${MESES.map((m, i) => op(String(i), m, filtro.mes)).join('')}</select></label>` +
-      `<label>Proceso<select id="cr-p">${op('', 'Todos', filtro.proceso)}${procesos.map(p => op(p, p, filtro.proceso)).join('')}</select></label></div><div id="cr-lista"></div></details>`;
-    const det = body.querySelector('.cr-det');
-    det.ontoggle = () => { abierto = det.open; if (det.open) dibujar() };
-    let hecho = false;
-    const dibujar = () => {
-    if (hecho) return; hecho = true;
+      `<label>Proceso<select id="cr-p">${op('', 'Todos', filtro.proceso)}${procesos.map(p => op(p, p, filtro.proceso)).join('')}</select></label></div><div id="cr-lista"></div>`;
 
 
     const F = { family: 'Figtree' }, largo = innerWidth < 600 ? 18 : 34, corto = s => s.length > largo ? s.slice(0, largo - 1) + '…' : s;
@@ -121,8 +113,6 @@ const Cronograma = (() => {
     };
     [['cr-e', 'estado'], ['cr-m', 'mes'], ['cr-p', 'proceso']].forEach(([id, c]) => { document.getElementById(id).onchange = e => { filtro[c] = e.target.value; filtro.ver = PASO; lista() } });
     lista();
-    };
-    if (abierto) dibujar();
   }
   return { render, calcular };
 })();
