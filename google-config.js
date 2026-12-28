@@ -7,7 +7,7 @@ const ENTORNO = /^matefer100\./i.test(location.hostname) ? 'pruebas' : 'producci
 // abierto y lee las hojas compartidas "con el enlace".
 const SERVICIO_URL = {
   pruebas: 'https://script.google.com/macros/s/AKfycbwwUbc77mNdaG-3OxyuH1koo4oBE5QILIS48Uo0WxAV43s8P2QVH2ebnm7QZzx9JMVGpA/exec',
-  produccion: '',
+  produccion:'https://script.google.com/macros/s/AKfycbxZnG9w5kernKtUgYRvoxP6n7uBeF64HT0oL_G52pP4B4ZgXHQMY7ooGRlo3URcDVxJ/exec',
 }[ENTORNO];
 
 // Modo abierto (el de hoy en producción):
