@@ -12,6 +12,9 @@ const Cronograma = (() => {
   const filtro = { estado: null, mes: '', proceso: '', ver: PASO };
   let abierto = false;
 
+  // Los planes traen textos pegados a la barra: "LEGALES |RENOVACION" → "LEGALES | RENOVACION"
+  const aire = s => String(s || '').replace(/\s*\|\s*/g, ' | ').trim();
+
   function hoy() {
     const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: 'numeric' }).formatToParts(new Date());
     const v = t => Number(p.find(x => x.type === t).value);
@@ -24,7 +27,7 @@ const Cronograma = (() => {
     const tareas = [];
     cr.tareas.forEach(t => t.m.forEach((v, i) => {
       if (v === null) return;
-      tareas.push({ mes: i, estado: v === 1 ? 'cerrada' : v === 'R' ? 'reprogramada' : i < actual ? 'retrasada' : 'pendiente', p: t.p || 'Sin proceso', a: t.a, d: t.d, r: t.r });
+      tareas.push({ mes: i, estado: v === 1 ? 'cerrada' : v === 'R' ? 'reprogramada' : i < actual ? 'retrasada' : 'pendiente', p: aire(t.p) || 'Sin proceso', a: aire(t.a), d: aire(t.d), r: t.r });
     }));
     const cuenta = l => { const o = { total: l.length, cerrada: 0, retrasada: 0, pendiente: 0, reprogramada: 0 }; l.forEach(t => o[t.estado]++); const n = o.total - o.reprogramada; o.pct = n ? o.cerrada / n : null; return o };
     return { actual, tareas, cuenta, anual: cuenta(tareas), meses: MESES.map((_, i) => cuenta(tareas.filter(t => t.mes === i))), aLaFecha: cuenta(tareas.filter(t => t.mes <= actual)) };
@@ -42,8 +45,8 @@ const Cronograma = (() => {
       '.cr-det{margin-top:18px}.cr-det>summary{cursor:pointer;font-weight:600;color:#B8461C;background:#fff;border:1px solid #c9c6c3;border-radius:8px;padding:11px 16px;display:inline-block;list-style:none}.cr-det>summary::-webkit-details-marker{display:none}.cr-det>summary:focus-visible{outline:2px solid var(--acc);outline-offset:1px}' +
       '@media(max-width:820px){.cr-res table{font-size:14px}.cr-res th,.cr-res td{padding:9px 7px}.cr-res thead th{font-size:12px}.cr-res .cl{display:none}.cr-res .cc{display:inline}}' +
       '.cr-nota{color:var(--mut);font-size:14px;margin:10px 0 0}' +
-      '.cr-fil{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}.cr-fil label{font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;gap:4px;max-width:100%}' +
-      '.cr-fil select{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:#fff;border:1px solid #c9c6c3;border-radius:8px;padding:8px 12px;min-height:44px;max-width:320px}' +
+      '.cr-fil{display:flex;flex-wrap:wrap;gap:16px 24px;margin:4px 0 20px}.cr-fil label{font-size:13px;font-weight:600;color:var(--mut);display:flex;flex-direction:column;gap:8px;max-width:100%}' +
+      '.cr-fil select{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%234B4D4F%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 16px center;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;border:1px solid #c9c6c3;border-radius:8px;padding:8px 44px 8px 16px;min-height:44px;max-width:440px}' +
       '.cr-fil select:focus-visible,.cr-mas:focus-visible{outline:2px solid var(--acc);outline-offset:1px}' +
       '.cr-tab{background:#fff;border:1px solid #e2dfdc;border-radius:12px;overflow-x:auto}.cr-tab table{width:100%;border-collapse:collapse;font-size:14px}' +
       '.cr-tab th{text-align:left;font-size:13px;color:var(--mut);padding:10px 14px;border-bottom:1px solid var(--line);white-space:nowrap}' +
