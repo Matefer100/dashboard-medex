@@ -86,7 +86,7 @@ header span{color:var(--mut);font-size:14px}
 </main>
 <script src="chart.umd.min.js?v=1"></script>
 <script src="google-config.js?v=8"></script>
-<script src="acceso.js?v=5"></script>
+<script src="acceso.js?v=6"></script>
 <script>
 {
 const AREAS=[
@@ -196,8 +196,11 @@ function axes(h,st,tick){const F={family:'Figtree'};
  const val={stacked:st,beginAtZero:true,grid:{color:'#eceeed'},ticks:{font:F,callback:tick}},cat={stacked:st,grid:{display:false},ticks:{font:F,autoSkip:false}};
  return h?{x:val,y:cat}:{x:cat,y:val}}
 // Trae el cliente y su tabla de datos: con acceso seguro, del servicio de datos; si no, de las hojas
+// Enlace que no corresponde a ningún dispensario: pantalla sola, sin menú ni pedido de clave
+function noExiste(){document.title='Dashboard no encontrado · MedExpert';
+ document.body.innerHTML='<div style="position:fixed;inset:0;background:#3a3b3d;display:grid;place-items:center;padding:20px;font:16px/1.5 Figtree,system-ui,sans-serif"><div style="background:#fff;border-radius:16px;box-shadow:inset 0 6px 0 #EA6533;padding:36px 28px;max-width:400px;width:100%;text-align:center;color:#2b2c2e"><img src="logo-medexpert.png" alt="MedExpert" style="width:72px;height:72px"><h2 style="margin:8px 0 4px;font-size:24px;font-weight:800">Dashboard no encontrado</h2><p style="margin:0;color:#5b5d60">Este enlace no corresponde a ningún dashboard. Revisa que esté bien escrito.</p></div></div>'}
 async function obtener(){
- if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv}}
+ if(Acceso.on){if(!Acceso.leida(CLI_ID)&&!await Acceso.existe(CLI_ID)){noExiste();return new Promise(()=>{})}const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv}}
  const c=await getCliente();if(!c)return {c:null};
  const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
  return {c,txt:await r.text()}}
@@ -207,7 +210,7 @@ async function load(){
  catch(e){
   body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>';return}
  const c=o.c;
- if(!c){body.innerHTML='<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>';document.getElementById('title').textContent='Dispensario no encontrado';return}
+ if(!c){body.innerHTML=(Acceso.on?'<div class="msg">Este dashboard no existe. Revisa el enlace.</div>':'<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>');document.getElementById('title').textContent='Dispensario no encontrado';return}
  document.getElementById('cli').textContent='Salud ocupacional · '+c.nombre;
  if(!aplicarMarca.hecho){aplicarMarca.hecho=1;aplicarMarca(c);sesion()}
  rows=parseCSV(o.txt);last=Date.now();

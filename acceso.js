@@ -95,5 +95,9 @@ const Acceso = (() => {
 
   function salir(ambito) { olvidar(ambito); location.reload() }
 
-  return { on, pedir, salir };
+  // true si el dispensario existe (no pide clave)
+  async function existe(id) {
+    try { return (await llamar({ accion: 'existe', cliente: id })).existe !== false } catch (e) { return true }
+  }
+  return { on, pedir, salir, existe, leida: a => !!leer(a) };
 })();

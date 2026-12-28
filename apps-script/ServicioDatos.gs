@@ -32,6 +32,11 @@ function doPost(e) {
   const esMaestra = !!maestra && iguales_(clave, maestra);
   const publico = c => ({ id: c.id, nombre: c.nombre, logo: c.logo, fondo: c.fondo });
 
+  // Si el enlace corresponde a un dispensario (para mostrar "no existe" sin pedir clave)
+  if (req.accion === 'existe') {
+    const id = String(req.cliente || '').toLowerCase().slice(0, 80);
+    return json_({ existe: leerRegistro_().some(x => x.id === id) });
+  }
   if (req.accion === 'clientes') {
     const b = esMaestra ? 0 : bloqueado_('_lista');
     if (b) return json_({ error: 'bloqueado', minutos: b });
