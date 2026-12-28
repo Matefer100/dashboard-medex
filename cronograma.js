@@ -14,6 +14,10 @@ const Cronograma = (() => {
   // Los planes traen textos pegados a la barra: "LEGALES |RENOVACION" → "LEGALES | RENOVACION"
   const aire = s => String(s || '').replace(/\s*\|\s*/g, ' | ').trim();
 
+  // Procesos con mayúscula solo al inicio de cada palabra: "LEGAL Y JURIDICO" → "Legal Y Juridico"
+  const SIGLAS = ['SST', 'IESS', 'MSP', 'EPP', 'SGF'];
+  const titulo = s => aire(s).replace(/\s+/g, ' ').replace(/[\p{L}\d]+/gu, w => SIGLAS.includes(w) ? w : w[0].toLocaleUpperCase('es') + w.slice(1).toLocaleLowerCase('es'));
+
   function hoy() {
     const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Guayaquil', year: 'numeric', month: 'numeric' }).formatToParts(new Date());
     const v = t => Number(p.find(x => x.type === t).value);
@@ -26,7 +30,7 @@ const Cronograma = (() => {
     const tareas = [];
     cr.tareas.forEach(t => t.m.forEach((v, i) => {
       if (v === null) return;
-      tareas.push({ mes: i, estado: v === 1 ? 'cerrada' : v === 'R' ? 'reprogramada' : i < actual ? 'retrasada' : 'pendiente', p: aire(t.p) || 'Sin proceso', a: aire(t.a), d: aire(t.d), r: t.r });
+      tareas.push({ mes: i, estado: v === 1 ? 'cerrada' : v === 'R' ? 'reprogramada' : i < actual ? 'retrasada' : 'pendiente', p: titulo(t.p) || 'Sin proceso', a: aire(t.a), d: aire(t.d), r: t.r });
     }));
     const cuenta = l => { const o = { total: l.length, cerrada: 0, retrasada: 0, pendiente: 0, reprogramada: 0 }; l.forEach(t => o[t.estado]++); const n = o.total - o.reprogramada; o.pct = n ? o.cerrada / n : null; return o };
     return { actual, tareas, cuenta, anual: cuenta(tareas), meses: MESES.map((_, i) => cuenta(tareas.filter(t => t.mes === i))), aLaFecha: cuenta(tareas.filter(t => t.mes <= actual)) };
