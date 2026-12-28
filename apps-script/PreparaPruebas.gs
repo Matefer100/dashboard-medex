@@ -35,6 +35,6 @@ function prepararPruebas() {
 function ponerPlanDePrueba() {
   const url = 'https://raw.githubusercontent.com/Matefer100/dashboard-medex/main/apps-script/pruebas/Plan_Anual_PRUEBA_2026.xlsx';
   const carpeta = DriveApp.getFolderById(RAIZ_ID).getFoldersByName('Cliente Prueba A').next();
-  for (const it = carpeta.getFilesByName('Plan_Anual_PRUEBA_2026.xlsx'); it.hasNext();) it.next().setTrashed(true);
+  for (const it = carpeta.getFiles(); it.hasNext();) { const f = it.next(); if (/Plan_Anual_PRUEBA/.test(f.getName())) f.setTrashed(true); }
   carpeta.createFile(UrlFetchApp.fetch(url).getBlob().setContentType(MIME_XLSX).setName('Plan_Anual_PRUEBA_2026.xlsx'));
 }

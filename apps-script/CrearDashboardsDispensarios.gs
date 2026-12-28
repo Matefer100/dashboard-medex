@@ -145,7 +145,11 @@ function accesoSeguro_() {
 
 function hojasDe_(carpeta) {
   const out = [];
-  for (const it = carpeta.getFilesByType(MimeType.GOOGLE_SHEETS); it.hasNext();) out.push(it.next());
+  for (const it = carpeta.getFilesByType(MimeType.GOOGLE_SHEETS); it.hasNext();) {
+    const f = it.next();
+    // El plan anual es de cada cliente: no es parte del modelo ni se copia a los demás
+    if (!/plan[\s_-]*anual|cronograma/i.test(f.getName())) out.push(f);
+  }
   return out;
 }
 

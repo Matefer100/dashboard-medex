@@ -44,7 +44,7 @@ function leerCronograma_(carpeta) {
   for (const it = carpeta.getFiles(); it.hasNext();) {
     let f = it.next();
     const nombre = f.getName();
-    if (!/plan[\s_-]*anual|cronograma/i.test(nombre)) continue;
+    if (!esPlan_(nombre)) continue;
     if (f.getMimeType() === MimeType.SHORTCUT) f = DriveApp.getFileById(f.getTargetId());
     const tipo = f.getMimeType();
     if (tipo !== MIME_XLSX && tipo !== MimeType.GOOGLE_SHEETS) continue;
@@ -65,6 +65,11 @@ function leerCronograma_(carpeta) {
     }
   }
   return { error: 'formato' };
+}
+
+// "Original · …" es el Excel que ya se pasó a hoja de Google
+function esPlan_(nombre) {
+  return /plan[\s_-]*anual|cronograma/i.test(nombre) && !/^original\b/i.test(nombre);
 }
 
 function anioDe_(s) {
@@ -100,15 +105,20 @@ function planDe_(filas) {
 
 // Devuelve al plan lo que estaba en el original y alguien borró (una casilla o la actividad entera)
 function conBase_(tareas, base) {
-  const clave = t => [t.p, t.a, t.d].join('|').toLowerCase();
-  const libres = {};
-  tareas.forEach(t => (libres[clave(t)] = libres[clave(t)] || []).push(t));
-  const out = tareas.slice();
-  base.forEach(b => {
-    const t = (libres[clave(b)] || []).shift();
-    if (!t) out.push(b);
-    else t.m = t.m.map((v, i) => v === null ? b.m[i] : v);
-  });
+  const k = s => s.toLowerCase();
+  const libres = tareas.slice(), faltan = [], out = tareas.slice();
+  const une = (b, igual) => {
+    const i = libres.findIndex(igual);
+    if (i < 0) return false;
+    const t = libres.splice(i, 1)[0];
+    // Los textos vacíos y las casillas vacías vuelven del original
+    ['p', 'a', 'd', 'r'].forEach(c => { t[c] = t[c] || b[c]; });
+    t.m = t.m.map((v, j) => v === null ? b.m[j] : v);
+    return true;
+  };
+  base.forEach(b => { if (!une(b, t => k(t.p) === k(b.p) && k(t.a) === k(b.a) && k(t.d) === k(b.d))) faltan.push(b); });
+  // Si solo borraron un texto, es la misma actividad; si no aparece, la borraron entera
+  faltan.forEach(b => { if (!une(b, t => ['p', 'a', 'd'].every(c => !t[c] || k(t[c]) === k(b[c])))) out.push(b); });
   return out;
 }
 
