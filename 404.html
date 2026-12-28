@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<base href="/dashboard-medexpert/">
+<script>document.write('<base href="/'+location.pathname.split('/')[1]+'/">')</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dashboard MedExpert</title>
@@ -57,6 +57,8 @@ header span{color:var(--mut);font-size:14px}
 .chart .c{flex:1;position:relative}
 .chart p{flex:1;display:grid;place-content:center;color:var(--mut);margin:0;font-size:14px}
 .msg{color:var(--mut);padding:40px 0}
+.salir{margin-top:8px;font:inherit;font-size:13px;color:#fff;background:none;border:1px solid #6b6d70;border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer}
+.salir:hover{border-color:var(--acc)}
 @media(max-width:820px){
  body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
  aside{padding:12px 0 0}aside p,aside small{display:none}
@@ -84,7 +86,8 @@ header span{color:var(--mut);font-size:14px}
  <div id="body"><div class="msg">Cargando datos…</div></div>
 </main>
 <script src="chart.umd.min.js?v=1"></script>
-<script src="google-config.js?v=5"></script>
+<script src="google-config.js?v=6"></script>
+<script src="acceso.js?v=1"></script>
 <script>
 {
 const AREAS=[
@@ -102,7 +105,9 @@ nav.innerHTML=AREAS.map(a=>`<a href="${esc(location.pathname+location.search)}#$
 let rows=null,charts=[],last=0;
 // Cliente: enlace corto /dashboard-medexpert/afese (404.html) o google.html?cliente=afese
 // sin cliente = Confiteca (enlace original)
-const RUTA=decodeURIComponent(location.pathname.replace(/^\/dashboard-medexpert\//,'').split('/').filter(Boolean)[0]||'');
+// En github.io el primer tramo de la ruta es el nombre del repositorio (dashboard-medexpert o dashboard-medex)
+const TRAMOS=location.pathname.split('/').filter(Boolean);
+const RUTA=decodeURIComponent((location.hostname.endsWith('github.io')?TRAMOS[1]:TRAMOS[0])||'');
 const CLI_ID=(new URLSearchParams(location.search).get('cliente')||(/\.html?$/i.test(RUTA)?'':RUTA)||'confiteca').toLowerCase();
 let cliente=null;
 async function getCliente(){
@@ -191,16 +196,32 @@ function draw(box,g){
 function axes(h,st,tick){const F={family:'Figtree'};
  const val={stacked:st,beginAtZero:true,grid:{color:'#eceeed'},ticks:{font:F,callback:tick}},cat={stacked:st,grid:{display:false},ticks:{font:F,autoSkip:false}};
  return h?{x:val,y:cat}:{x:cat,y:val}}
+// Trae el cliente y su tabla de datos: con acceso seguro, del servicio de datos; si no, de las hojas
+async function obtener(){
+ if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID});return {c:cliente=j.cliente,txt:j.csv}}
+ const c=await getCliente();if(!c)return {c:null};
+ const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
+ return {c,txt:await r.text()}}
 async function load(){
- const c=await getCliente();
+ let o;
+ try{o=await obtener()}
+ catch(e){
+  if(e&&e.error==='sinpermiso'){Acceso.sinPermiso(e.correo);return}
+  body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>';return}
+ const c=o.c;
  if(!c){body.innerHTML='<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>';document.getElementById('title').textContent='Dispensario no encontrado';return}
  document.getElementById('cli').textContent='Salud ocupacional · '+c.nombre;
- if(!aplicarMarca.hecho){aplicarMarca.hecho=1;aplicarMarca(c)}
- try{const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
-  rows=parseCSV(await r.text());last=Date.now();
-  document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()}
- catch(e){body.innerHTML='<div class="msg">No se pudieron cargar los datos. Revisa tu conexión y toca Actualizar.</div>'}
+ if(!aplicarMarca.hecho){aplicarMarca.hecho=1;aplicarMarca(c);sesion()}
+ rows=parseCSV(o.txt);last=Date.now();
+ document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()
 }
+// Con acceso seguro: correo de la sesión y botón para salir, al pie de la barra lateral
+function sesion(){
+ if(!Acceso.on)return;
+ const pie=document.querySelector('aside small');
+ pie.textContent='';const t=document.createElement('span');t.textContent=Acceso.correo();
+ const b=document.createElement('button');b.type='button';b.className='salir';b.textContent='Cerrar sesión';b.onclick=Acceso.salir;
+ pie.append(t,document.createElement('br'),b)}
 const EVERY=3*60*1000;
 addEventListener('hashchange',render);
 document.getElementById('ref').addEventListener('click',load);

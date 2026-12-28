@@ -105,7 +105,8 @@ function copiarCliente_(carpeta, nombre, fuentesModelo, datosModelo) {
   for (const [viejo, nuevo] of Object.entries(mapa)) formula = formula.split(viejo).join(nuevo);
   celda.setFormula(formula);
   for (const id of Object.values(mapa)) permitirImportrange_(datos.getId(), id);
-  datos.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  // Modo abierto: la página lee la hoja directo. Con acceso seguro (CLIENT_ID puesto) queda privada.
+  if (!accesoSeguro_()) datos.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return datos;
 }
 
@@ -133,6 +134,11 @@ function permitirImportrange_(destino, fuente) {
   });
 }
 
+// true cuando ServicioDatos.gs tiene CLIENT_ID: las hojas ya no se comparten con el enlace
+function accesoSeguro_() {
+  return typeof CLIENT_ID !== 'undefined' && !!CLIENT_ID;
+}
+
 function hojasDe_(carpeta) {
   const out = [];
   for (const it = carpeta.getFilesByType(MimeType.GOOGLE_SHEETS); it.hasNext();) out.push(it.next());
@@ -148,7 +154,7 @@ function abrirRegistro_(raiz) {
     file = DriveApp.getFileById(ss.getId());
     file.moveTo(raiz);
   }
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  if (!accesoSeguro_()) file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return SpreadsheetApp.openById(file.getId()).getSheets()[0];
 }
 
