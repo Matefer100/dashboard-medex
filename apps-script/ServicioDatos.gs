@@ -131,3 +131,11 @@ function cerrarAccesos() {
   }
   Logger.log('Hojas cerradas: ' + n);
 }
+
+// Crea la clave maestra si aún no hay una y la muestra en el registro de ejecución.
+// Para cambiarla: borrar la propiedad CLAVE_MAESTRA y volver a ejecutar.
+function crearClaveMaestra() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('CLAVE_MAESTRA')) props.setProperty('CLAVE_MAESTRA', claveNueva_() + '-' + claveNueva_());
+  Logger.log('Clave maestra: ' + props.getProperty('CLAVE_MAESTRA'));
+}
