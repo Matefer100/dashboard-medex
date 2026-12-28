@@ -102,13 +102,39 @@ function json_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-// Clave nueva para un dispensario: 8 caracteres fáciles de dictar (sin 0/O ni 1/I/L)
-function claveNueva_() {
-  const abc = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const b = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid() + Date.now());
-  let s = '';
-  for (let i = 0; i < 8; i++) s += abc[(b[i] + 256) % abc.length];
-  return s.slice(0, 4) + '-' + s.slice(4);
+// Clave nueva: mayúsculas, minúsculas, números y símbolos (al menos uno de cada uno), sin caracteres
+// que se confunden (0/O, 1/l/I). Empieza siempre con letra para que Sheets no la tome como fórmula.
+const CLAVE_GRUPOS = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
+function claveNueva_(largo) {
+  largo = Math.max(8, largo || 10);
+  const azar = () => {
+    const out = [];
+    while (out.length < 64) Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid()).forEach(b => out.push(b + 128));
+    return out;
+  };
+  for (;;) {
+    const b = azar(), todos = CLAVE_GRUPOS.join('');
+    let s = CLAVE_GRUPOS[0][b[0] % CLAVE_GRUPOS[0].length];
+    for (let i = 1; i < largo; i++) s += todos[b[i] % todos.length];
+    if (CLAVE_GRUPOS.every(g => [...s].some(c => g.indexOf(c) >= 0))) return s;
+  }
+}
+
+// Reemplaza las claves con el formato anterior (ABCD-2345) por claves nuevas con símbolos.
+// Las claves escritas a mano con otro formato no se tocan.
+function renovarClavesAutomaticas() {
+  const it = DriveApp.getFolderById(RAIZ_ID).getFilesByName(REGISTRO);
+  if (!it.hasNext()) return;
+  const hoja = SpreadsheetApp.openById(it.next().getId()).getSheets()[0];
+  const v = hoja.getDataRange().getValues();
+  const col = v[0].map(String).indexOf('clave');
+  if (col < 0) return;
+  let n = 0;
+  for (let r = 1; r < v.length; r++) {
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(String(v[r][col]))) { hoja.getRange(r + 1, col + 1).setValue(claveNueva_()); n++ }
+  }
+  CacheService.getScriptCache().remove('registro');
+  Logger.log('Claves renovadas: ' + n);
 }
 
 // ---------------------------------------------------------------------------
@@ -134,8 +160,14 @@ function cerrarAccesos() {
 
 // Crea la clave maestra si aún no hay una y la muestra en el registro de ejecución.
 // Para cambiarla: borrar la propiedad CLAVE_MAESTRA y volver a ejecutar.
+// renovarClaveMaestra() la cambia directamente por una nueva.
 function crearClaveMaestra() {
   const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('CLAVE_MAESTRA')) props.setProperty('CLAVE_MAESTRA', claveNueva_() + '-' + claveNueva_());
+  if (!props.getProperty('CLAVE_MAESTRA')) props.setProperty('CLAVE_MAESTRA', claveNueva_(16));
   Logger.log('Clave maestra: ' + props.getProperty('CLAVE_MAESTRA'));
+}
+
+function renovarClaveMaestra() {
+  PropertiesService.getScriptProperties().deleteProperty('CLAVE_MAESTRA');
+  crearClaveMaestra();
 }
