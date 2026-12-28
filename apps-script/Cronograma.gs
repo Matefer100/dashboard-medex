@@ -9,14 +9,17 @@
  * Qué necesita el archivo:
  *   - que el nombre contenga "plan anual" o "cronograma"
  *   - una fila de encabezados con los meses (Enero … Diciembre)
- *   - en cada mes: 0 = programada y pendiente · 1 = realizada · vacío = sin programación
+ *   - en cada mes: 0 = programada y pendiente · 1 = realizada · R = reprogramada (y un 0 en el mes nuevo) · vacío = sin programación
+ *   - opcional: una hoja oculta "BASE" con el plan original. Si alguien borra una casilla o una actividad
+ *     del plan, se recupera de ahí y vuelve a contar
  *
  * Si hay varios planes, usa el del año en curso; si no hay, el más próximo hacia adelante; si no, el último.
  */
 const MESES_PLAN = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const HOJA_BASE = 'BASE';
 const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-// { anio, archivo, tareas: [{ p: proceso, a: actividad, d: detalle, r: responsable, m: [null|0|1 × 12] }] }
+// { anio, archivo, tareas: [{ p: proceso, a: actividad, d: detalle, r: responsable, m: [null|0|1|'R' × 12] }] }
 // null si el cliente todavía no tiene plan; { error } si lo tiene pero no se pudo leer
 function cronogramaDe_(idCarpeta) {
   if (!idCarpeta) return null;
@@ -53,9 +56,11 @@ function leerCronograma_(carpeta) {
   for (const x of candidatos) {
     const hojas = x.tipo === MIME_XLSX
       ? hojasXlsx_(Utilities.unzip(x.f.getBlob().setContentType('application/zip')))
-      : SpreadsheetApp.openById(x.f.getId()).getSheets().map(s => s.getDataRange().getDisplayValues());
+      : SpreadsheetApp.openById(x.f.getId()).getSheets().map(s => Object.assign(s.getDataRange().getDisplayValues(), { hoja: s.getName() }));
+    const base = hojas.find(h => h.hoja === HOJA_BASE);
     for (const filas of hojas) {
-      const plan = planDe_(filas);
+      const plan = filas === base ? null : planDe_(filas);
+      if (plan && base) plan.tareas = conBase_(plan.tareas, (planDe_(base) || { tareas: [] }).tareas);
       if (plan) return { anio: plan.anio || x.anio || hoy, archivo: x.nombre, tareas: plan.tareas };
     }
   }
@@ -86,11 +91,25 @@ function planDe_(filas) {
   const de = (r, c) => c < 0 ? '' : limpio(r[c]);
   const tareas = [];
   for (const r of filas.slice(h + 1)) {
-    const m = cM.map(c => { const v = de(r, c).replace(',', '.'); return v === '' || isNaN(v) ? null : Number(v) >= 1 ? 1 : 0; });
+    const m = cM.map(c => { const v = de(r, c).replace(',', '.'); return /^r/i.test(v) ? 'R' : v === '' || isNaN(v) ? null : Number(v) >= 1 ? 1 : 0; });
     const t = { p: de(r, cP), a: de(r, cA), d: de(r, cD).slice(0, 220), r: de(r, cR), m };
     if (m.some(v => v !== null) && (t.a || t.d)) tareas.push(t);
   }
   return { anio: anioDe_(filas.slice(0, h).map(r => r.join(' ')).join(' ')), tareas };
+}
+
+// Devuelve al plan lo que estaba en el original y alguien borró (una casilla o la actividad entera)
+function conBase_(tareas, base) {
+  const clave = t => [t.p, t.a, t.d].join('|').toLowerCase();
+  const libres = {};
+  tareas.forEach(t => (libres[clave(t)] = libres[clave(t)] || []).push(t));
+  const out = tareas.slice();
+  base.forEach(b => {
+    const t = (libres[clave(b)] || []).shift();
+    if (!t) out.push(b);
+    else t.m = t.m.map((v, i) => v === null ? b.m[i] : v);
+  });
+  return out;
 }
 
 // Lee un .xlsx ya descomprimido: una matriz de textos por hoja, en el orden del libro
@@ -127,7 +146,7 @@ function hojasXlsx_(partes) {
       const f = Number(ref[2]) - 1;
       (filas[f] = filas[f] || [])[c - 1] = v;
     }
-    return Array.from(filas, r => Array.from(r || [], v => v === undefined ? '' : v));
+    return Object.assign(Array.from(filas, r => Array.from(r || [], v => v === undefined ? '' : v)), { hoja: entidades_(atr(s, 'name')) });
   });
 }
 
@@ -145,6 +164,6 @@ function revisarCronogramas() {
     try { r = leerCronograma_(c) } catch (e) { r = { error: String(e) } }
     const v = r && r.tareas ? [].concat(...r.tareas.map(t => t.m)).filter(x => x !== null) : [];
     Logger.log(c.getName() + ' · ' + (!r ? 'sin plan' : r.error ? 'ERROR ' + r.error
-      : r.anio + ' · ' + v.length + ' programadas · ' + v.filter(x => x === 1).length + ' realizadas'));
+      : r.anio + ' · ' + v.length + ' programadas · ' + v.filter(x => x === 1).length + ' realizadas · ' + v.filter(x => x === 'R').length + ' reprogramadas'));
   }
 }
