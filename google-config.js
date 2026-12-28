@@ -6,7 +6,7 @@ const ENTORNO = /^matefer100\./i.test(location.hostname) ? 'pruebas' : 'producci
 // Acceso con clave por dispensario. Si SERVICIO_URL queda vacío, la página funciona en modo
 // abierto y lee las hojas compartidas "con el enlace".
 const SERVICIO_URL = {
-  pruebas: '',      // URL de la aplicación web de Apps Script (termina en /exec)
+  pruebas: 'https://script.google.com/macros/s/AKfycbwwUbc77mNdaG-3OxyuH1koo4oBE5QILIS48Uo0WxAV43s8P2QVH2ebnm7QZzx9JMVGpA/exec',
   produccion: '',
 }[ENTORNO];
 
