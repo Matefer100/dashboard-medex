@@ -86,16 +86,45 @@ function bloquearHoja_(ss) {
     const p = s.protect().setDescription('Bloqueado por MedExpert');
     if (s.getSheetId() === plan.getSheetId()) p.setUnprotectedRanges(libres);
     else if (s.getName() !== HOJA_BASE) {
-      // En Indicadores se puede cambiar el mes de corte
-      const v = s.getDataRange().getDisplayValues();
-      const r = v.findIndex(x => /^mes de corte/.test(claveTexto_(x[0])));
-      if (r >= 0) p.setUnprotectedRanges([s.getRange(r + 1, 2, 1, Math.max(1, v[0].length - 1))]);
+      const l = libresDe_(s);
+      if (l) p.setUnprotectedRanges([l]);
     }
     p.removeEditors(p.getEditors());
     if (p.canDomainEdit()) p.setDomainEdit(false);
   });
   SpreadsheetApp.flush();
   return n + ' filas bloqueadas · se puede editar ' + libres.map(x => x.getA1Notation()).join(' y ');
+}
+
+// Lo que se puede cambiar en las otras hojas: el mes de corte (Indicadores) o las fechas (agenda de capacitaciones)
+function libresDe_(s) {
+  const v = s.getDataRange().getDisplayValues();
+  const r = v.findIndex(x => /^mes de corte/.test(claveTexto_(x[0])));
+  if (r >= 0) return s.getRange(r + 1, 2, 1, Math.max(1, v[0].length - 1));
+  const h = v.slice(0, 10).findIndex(x => x.some(c => /^fecha/.test(claveTexto_(c))));
+  if (h < 0 || v.length <= h + 1) return null;
+  return s.getRange(h + 2, v[h].findIndex(c => /^fecha/.test(claveTexto_(c))) + 1, v.length - h - 1, 1);
+}
+
+// Muestra qué se puede editar en cada plan bloqueado y pone al día las hojas secundarias
+function revisarBloqueos() {
+  for (const it = DriveApp.getFolderById(RAIZ_ID).getFolders(); it.hasNext();) {
+    const c = it.next();
+    for (const f = c.getFilesByType(MimeType.GOOGLE_SHEETS); f.hasNext();) {
+      const x = f.next();
+      if (!esPlan_(x.getName())) continue;
+      const ss = SpreadsheetApp.openById(x.getId());
+      Logger.log(c.getName() + ' · ' + ss.getSheets().map(s => {
+        const p = s.getProtections(SpreadsheetApp.ProtectionType.SHEET)[0];
+        if (!p) return s.getName() + ' SIN BLOQUEO';
+        if (s.getName() !== HOJA_BASE && !p.getUnprotectedRanges().length) {
+          const l = libresDe_(s);
+          if (l) p.setUnprotectedRanges([l]);
+        }
+        return s.getName() + (s.isSheetHidden() ? ' (oculta)' : '') + ' [' + p.getUnprotectedRanges().map(r => r.getA1Notation()).join(' ') + '] editores ' + p.getEditors().length;
+      }).join(' · '));
+    }
+  }
 }
 
 function claveTexto_(s) {
