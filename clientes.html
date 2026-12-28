@@ -21,6 +21,9 @@ ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(
 a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e6e3e1;border-left:4px solid var(--acc);border-radius:8px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600;min-height:52px}
 a:hover{background:#FCEDE6}a small{color:var(--mut);font-weight:400}
 .msg{color:var(--mut)}
+li{display:flex;flex-direction:column;gap:6px}
+.desb{font:inherit;font-size:14px;font-weight:600;color:#B8461C;background:#FCEDE6;border:1px solid #F4A582;border-radius:8px;min-height:40px;cursor:pointer}
+.desb:disabled{opacity:.6;cursor:wait}
 </style>
 </head>
 <body>
@@ -43,7 +46,11 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
  const h=out.shift();return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
 const list=document.getElementById('list'),q=document.getElementById('q');let all=[];
 function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.nombre.toLowerCase().includes(t));
- list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a></li>`).join(''):'<li class="msg">Sin resultados.</li>'}
+ list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a>${c.bloqueado?`<button type="button" class="desb" data-id="${esc(c.id)}">Bloqueado ${c.bloqueado} min · Desbloquear</button>`:''}</li>`).join(''):'<li class="msg">Sin resultados.</li>'}
+// Desbloquear un dispensario (solo con la clave maestra, que ya se escribió para ver la lista)
+list.addEventListener('click',async ev=>{const b=ev.target.closest('.desb');if(!b)return;b.disabled=true;b.textContent='Desbloqueando…';
+ try{await Acceso.pedir({accion:'desbloquear',cliente:b.dataset.id},'_lista','Escribe la clave maestra de MedExpert.');const c=all.find(x=>x.id===b.dataset.id);if(c)c.bloqueado=0;show()}
+ catch(e){b.disabled=false;b.textContent='No se pudo. Reintentar'}});
 const orden=xs=>xs.filter(c=>c.id&&(c.datos||Acceso.on)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true,sensitivity:'base'}));
 const lista=Acceso.on
  ? Acceso.pedir({accion:'clientes'},'_lista','Escribe la clave maestra de MedExpert para ver la lista de dispensarios.').then(j=>j.clientes)

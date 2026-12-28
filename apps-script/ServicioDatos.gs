@@ -37,11 +37,20 @@ function doPost(e) {
     if (b) return json_({ error: 'bloqueado', minutos: b });
     if (!esMaestra) return json_(fallo_('_lista'));
     acierto_('_lista');
-    return json_({ clientes: leerRegistro_().map(publico) });
+    return json_({ clientes: leerRegistro_().map(c => Object.assign(publico(c), { bloqueado: bloqueado_(c.id) })) });
+  }
+  // Solo con la clave maestra: quita el bloqueo de un dispensario al instante
+  if (req.accion === 'desbloquear') {
+    const b = bloqueado_('_lista');
+    if (b) return json_({ error: 'bloqueado', minutos: b });
+    if (!esMaestra) return json_(fallo_('_lista'));
+    guardarEstado_(String(req.cliente || '').toLowerCase().slice(0, 80), null);
+    return json_({ ok: true });
   }
   if (req.accion === 'datos') {
     const id = String(req.cliente || '').toLowerCase().slice(0, 80);
-    const b = bloqueado_(id);
+    // La clave maestra entra siempre, aunque el dashboard esté bloqueado, y quita el bloqueo
+    const b = esMaestra ? 0 : bloqueado_(id);
     if (b) return json_({ error: 'bloqueado', minutos: b });
     const c = leerRegistro_().find(x => x.id === id);
     // Mismo mensaje si no existe o si la clave no coincide: no revela qué dispensarios hay
