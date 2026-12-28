@@ -11,12 +11,13 @@
  * y copiar la URL (/exec) en google-config.js (SERVICIO_URL).
  */
 
-// ID de cliente OAuth creado en Google Cloud (el mismo que GOOGLE_CLIENT_ID de google-config.js)
-const CLIENT_ID = '';
+// ID de cliente OAuth creado en Google Cloud (el mismo que GOOGLE_CLIENT_ID de google-config.js).
+// Se guarda en la propiedad del script CLIENT_ID. Mientras esté vacía, el acceso seguro está apagado.
+const CLIENT_ID = PropertiesService.getScriptProperties().getProperty('CLIENT_ID') || '';
 // Las cuentas de este dominio ven todos los dispensarios (personal de MedExpert)
 const DOMINIO_INTERNO = 'medexpert.com.ec';
 // Correos sueltos que también ven todo (por ejemplo, quien administra las pruebas)
-const ADMINS = [];
+const ADMINS = (PropertiesService.getScriptProperties().getProperty('ADMINS') || '').split(/[\s,;]+/).filter(Boolean);
 const CACHE_SEG = 60;
 
 function doGet() {

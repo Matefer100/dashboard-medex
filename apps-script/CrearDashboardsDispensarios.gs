@@ -13,7 +13,9 @@
  * otra vez: salta las carpetas que ya están listas. También sirve para clientes
  * nuevos o para carpetas D1…D10 renombradas: solo actualiza el nombre.
  */
-const RAIZ_ID = '1lqgrAuJDiFd6i1e1hVPb6GuIW1eubJiH';   // GESTION DISPENSARIOS
+// Carpeta raíz. Producción: GESTION DISPENSARIOS. En el entorno de pruebas se cambia con la
+// propiedad del script RAIZ_ID (Configuración del proyecto > Propiedades del script).
+const RAIZ_ID = PropertiesService.getScriptProperties().getProperty('RAIZ_ID') || '1lqgrAuJDiFd6i1e1hVPb6GuIW1eubJiH';
 const PLANTILLA = 'Confiteca';                          // carpeta modelo
 const REGISTRO = 'Clientes_Dashboard (no editar)';
 const SUFIJO_DATOS = '_Datos_Dashboard (no editar)';
