@@ -64,15 +64,23 @@ function crearDashboards() {
     filas.push([slug_(nombre), nombre, datos.getId(), carpeta.getId()]);
   }
 
-  // Conserva las columnas de marca (color, oscuro, logo, fondo) que ya estaban en el registro
-  const previas = {};
+  // Conserva las columnas extra (color, oscuro, logo, fondo, correos…) que ya estaban en el registro
   const viejo = registro.getDataRange().getValues();
-  viejo.slice(1).forEach(r => { if (r[0]) previas[r[0]] = r.slice(4, 4 + MARCA_COLS.length); });
-  const completas = filas.map(f => f.concat(previas[f[0]] || MARCA_COLS.map(() => '')));
-  const encabezado = ['id', 'nombre', 'datos', 'carpeta'].concat(MARCA_COLS);
-  registro.clearContents();
+  const cabVieja = (viejo[0] || []).map(String);
+  const extras = cabVieja.slice(4).filter(String);
+  MARCA_COLS.concat(EXTRA_COLS).forEach(c => { if (!extras.includes(c)) extras.push(c); });
+  const previas = {};
+  viejo.slice(1).forEach(r => { if (r[0]) previas[r[0]] = r; });
+  const completas = filas.map(f => f.concat(extras.map(c => {
+    const r = previas[f[0]], i = cabVieja.indexOf(c);
+    return r && i >= 0 ? r[i] : '';
+  })));
+  const encabezado = ['id', 'nombre', 'datos', 'carpeta'].concat(extras);
+  // Escribe encima sin vaciar antes, para que la página nunca lea un registro vacío
   registro.getRange(1, 1, 1, encabezado.length).setValues([encabezado]);
   if (completas.length) registro.getRange(2, 1, completas.length, encabezado.length).setValues(completas);
+  const sobra = registro.getLastRow() - (completas.length + 1);
+  if (sobra > 0) registro.getRange(completas.length + 2, 1, sobra, registro.getLastColumn()).clearContent();
   SpreadsheetApp.flush();
   Logger.log('Clientes listos: ' + filas.length + (pendientes ? ' · Faltan ' + pendientes + ': vuelve a ejecutar crearDashboards()' : ' · Todo listo'));
 }
@@ -209,6 +217,8 @@ function arreglarOxigeno() {
 // (por ejemplo logo.png) y vuelve a ejecutar ponerMarcas(). Los colores se pueden escribir a mano
 // en el registro; ponerMarcas() no pisa un color que ya tenga valor.
 const MARCA_COLS = ['color', 'oscuro', 'logo', 'fondo'];
+// Columnas que se escriben a mano en el registro y el script nunca borra
+const EXTRA_COLS = ['correos'];
 // Logos que nos pasó MedExpert (recortados), guardados en el respaldo de GitHub
 const R = 'https://raw.githubusercontent.com/Matefer100/dashboard-confiteca/dispensarios/logos/';
 const MARCAS = {
@@ -220,7 +230,7 @@ const MARCAS = {
   'ilsa': { color: '#C00018', oscuro: '#1E1E1E', url: R + 'ilsa.png' },
   'multiapoyo': { color: '#C8104C', oscuro: '#0D1A6E', url: R + 'multiapoyo.png' },
   'novovasos': { color: '#5B2A86', url: R + 'novovasos.png' },
-  'sgf': { color: '#1890D8', oscuro: '#171B36', fondo: 'none', url: 'https://raw.githubusercontent.com/Matefer100/dashboard-confiteca/fd69de1/logos/sgf.png', renovar: true },
+  'sgf': { color: '#1890D8', oscuro: '#171B36', fondo: 'none', url: 'https://raw.githubusercontent.com/Matefer100/dashboard-confiteca/fd69de1/logos/sgf.png' },
   'technofilms': { color: '#1F4FA0', oscuro: '#0C1244', fondo: 'none', url: R + 'technofilms.png' },
   'confiteca':    { color: '#E63946', url: 'https://www.confiteca.com/Assets/confiteca/confiteca_logo/confiteca_logo.png' },
   'aon':          { color: '#EB0017', oscuro: '#262836', url: 'https://www.aon.com/lib/icons/symbol-defs.svg', svgId: 'aon-logo', svgFill: '#EB0017' },
@@ -276,6 +286,7 @@ function ponerMarcas() {
   hoja.getRange(1, 1, salida.length, cab.length).setValues(salida);
   SpreadsheetApp.flush();
   Logger.log('Marcas listas: ' + (salida.length - 1) + (avisos.length ? ' · Avisos: ' + avisos.join(' | ') : ''));
+  if (avisos.length) avisar_('Avisos de logos', avisos.join('\n'));
 }
 
 function descargarLogo_(m, carpeta) {
@@ -296,4 +307,46 @@ function descargarLogo_(m, carpeta) {
   }
   if (ext === 'svg') blob.setContentType('image/svg+xml');
   return carpeta.createFile(blob.setName('logo.' + ext));
+}
+
+// ---------------------------------------------------------------------------
+// Creación automática: un activador revisa GESTION DISPENSARIOS cada 15 minutos.
+// Basta con crear (o renombrar) una carpeta de cliente y, si se quiere, subir una imagen "logo".
+// Ejecutar instalarActivador() UNA vez; quitarActivador() lo apaga.
+const CADA_MINUTOS = 15;
+
+function instalarActivador() {
+  quitarActivador();
+  ScriptApp.newTrigger('revisarTodo').timeBased().everyMinutes(CADA_MINUTOS).create();
+  Logger.log('Activador instalado: revisarTodo() cada ' + CADA_MINUTOS + ' minutos');
+}
+
+function quitarActivador() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'revisarTodo')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+}
+
+function revisarTodo() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return;            // ya hay una revisión corriendo
+  try {
+    crearDashboards();
+    ponerMarcas();
+  } catch (e) {
+    avisar_('No se pudo actualizar los dashboards', e && e.stack || String(e));
+    throw e;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// Correo a la cuenta dueña del script, como mucho uno cada 6 horas por el mismo problema
+function avisar_(asunto, detalle) {
+  const props = PropertiesService.getScriptProperties();
+  const clave = 'aviso_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, detalle)).slice(0, 12);
+  const antes = Number(props.getProperty(clave) || 0);
+  if (Date.now() - antes < 6 * 3600 * 1000) return;
+  props.setProperty(clave, String(Date.now()));
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(), 'Dashboards MedExpert: ' + asunto, detalle);
 }
