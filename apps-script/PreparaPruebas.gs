@@ -30,3 +30,11 @@ function prepararPruebas() {
   PropertiesService.getScriptProperties().setProperty('RAIZ_ID', raiz.getId());
   Logger.log('Listo. RAIZ_ID = ' + raiz.getId() + ' · ' + raiz.getUrl());
 }
+
+// Pone un plan anual inventado (Excel) en "Cliente Prueba A" para probar la sección Cronograma
+function ponerPlanDePrueba() {
+  const url = 'https://raw.githubusercontent.com/Matefer100/dashboard-medex/main/apps-script/pruebas/Plan_Anual_PRUEBA_2026.xlsx';
+  const carpeta = DriveApp.getFolderById(RAIZ_ID).getFoldersByName('Cliente Prueba A').next();
+  if (carpeta.getFilesByName('Plan_Anual_PRUEBA_2026.xlsx').hasNext()) return;
+  carpeta.createFile(UrlFetchApp.fetch(url).getBlob().setContentType(MIME_XLSX).setName('Plan_Anual_PRUEBA_2026.xlsx'));
+}

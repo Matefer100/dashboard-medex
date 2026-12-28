@@ -88,6 +88,7 @@ header span{color:var(--mut);font-size:14px}
 <script src="chart.umd.min.js?v=1"></script>
 <script src="google-config.js?v=8"></script>
 <script src="acceso.js?v=6"></script>
+<script src="cronograma.js?v=1"></script>
 <script>
 {
 const AREAS=[
@@ -97,12 +98,13 @@ const AREAS=[
  {id:'vulnerables',area:'Grupos vulnerables',nombre:'Población vulnerable',detalle:'Grupos de riesgo y controles',color:'#00a05a'},
  {id:'medicacion',area:'Inventario de medicación',detalle:'Stock, consumos y vencimientos',color:'#8f5cff'},
  {id:'insumos',area:'Insumos y equipos',nombre:'Seguimiento de insumos',detalle:'Mantenimiento, calibración y textiles',color:'#00a3c4'},
- {id:'oxigeno',area:'Oxígeno portátil',detalle:'Verificación quincenal',color:'#ff6a3d'}];
+ {id:'oxigeno',area:'Oxígeno portátil',detalle:'Verificación quincenal',color:'#ff6a3d'},
+ {id:'cronograma',area:'Cronograma',nombre:'Cronograma de actividades',detalle:'Avance, retrasos y cumplimiento del plan anual',color:'#EA6533'}];
 const PAL=['#EA6533','#4B4D4F','#F4A582','#9C9EA1','#B8461C','#2E2F31','#F8CDB8','#C9CACC','#D9854F','#6E7073'];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nav=document.getElementById('nav'),body=document.getElementById('body');
 nav.innerHTML=AREAS.map(a=>`<a href="${esc(location.pathname+location.search)}#${a.id}" style="--c:${a.color}"><i></i>${esc(a.nombre||a.area)}</a>`).join('');
-let rows=null,charts=[],last=0;
+let rows=null,cron,charts=[],last=0;
 // Cliente: enlace corto /dashboard-medexpert/afese (404.html) o google.html?cliente=afese
 // sin cliente = Confiteca (enlace original)
 // En github.io el primer tramo de la ruta es el nombre del repositorio (dashboard-medexpert o dashboard-medex)
@@ -163,6 +165,7 @@ function render(){
  document.getElementById('sub').textContent=a.detalle;
  document.title=(a.nombre||a.area)+(cliente?' · '+cliente.nombre:'')+' · Dashboard MedExpert';
  if(!rows)return;
+ if(a.id==='cronograma'){Cronograma.render(cron,body,charts);return}
  const rs=rows.filter(r=>r.Area===a.area).sort((x,y)=>(+x.Pos)-(+y.Pos));
  if(!rs.length){body.innerHTML='<div class="msg">No hay datos para esta área.</div>';return}
  const secs=[];for(const r of rs){const s=(r.Pagina.split('·')[1]||r.Pagina).trim();let S=secs.find(x=>x.name===s);if(!S)secs.push(S={name:s,kpi:[],g:new Map()});
@@ -201,7 +204,7 @@ function axes(h,st,tick){const F={family:'Figtree'};
 function noExiste(){document.title='Dashboard no encontrado · MedExpert';
  document.body.innerHTML='<div style="position:fixed;inset:0;background:#3a3b3d;display:grid;place-items:center;padding:20px;font:16px/1.5 Figtree,system-ui,sans-serif"><div style="background:#fff;border-radius:16px;box-shadow:inset 0 6px 0 #EA6533;padding:36px 28px;max-width:400px;width:100%;text-align:center;color:#2b2c2e"><img src="logo-medexpert.png" alt="MedExpert" style="width:72px;height:72px"><h2 style="margin:8px 0 4px;font-size:24px;font-weight:800">Dashboard no encontrado</h2><p style="margin:0;color:#5b5d60">Este enlace no corresponde a ningún dashboard. Revisa que esté bien escrito.</p></div></div>'}
 async function obtener(){
- if(Acceso.on){if(!Acceso.leida(CLI_ID)&&!await Acceso.existe(CLI_ID)){noExiste();return new Promise(()=>{})}const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv}}
+ if(Acceso.on){if(!Acceso.leida(CLI_ID)&&!await Acceso.existe(CLI_ID)){noExiste();return new Promise(()=>{})}const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv,cron:j.cronograma}}
  const c=await getCliente();if(!c)return {c:null};
  const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
  return {c,txt:await r.text()}}
@@ -214,7 +217,7 @@ async function load(){
  if(!c){body.innerHTML=(Acceso.on?'<div class="msg">Este dashboard no existe. Revisa el enlace.</div>':'<div class="msg">No encontramos este dispensario. Revisa el enlace o abre la <a href="clientes.html">lista de dispensarios</a>.</div>');document.getElementById('title').textContent='Dispensario no encontrado';return}
  document.getElementById('cli').textContent='Salud ocupacional · '+c.nombre;
  if(!aplicarMarca.hecho){aplicarMarca.hecho=1;aplicarMarca(c);sesion()}
- rows=parseCSV(o.txt);last=Date.now();
+ rows=parseCSV(o.txt);cron=o.cron;last=Date.now();
  document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'});render()
 }
 // Con clave: botón para salir (olvida la clave en este equipo), al pie de la barra lateral

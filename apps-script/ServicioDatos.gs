@@ -61,7 +61,7 @@ function doPost(e) {
     // Mismo mensaje si no existe o si la clave no coincide: no revela qué dispensarios hay
     if (!c || !(esMaestra || (c.clave && iguales_(clave, c.clave)))) return json_(fallo_(id));
     acierto_(id);
-    return json_({ cliente: publico(c), csv: csvDe_(c.datos) });
+    return json_({ cliente: publico(c), csv: csvDe_(c.datos), cronograma: cronogramaDe_(c.carpeta) });
   }
   return json_({ error: 'pedido' });
 }
@@ -130,6 +130,7 @@ function leerRegistro_() {
     id: String(r[0]).toLowerCase(),
     nombre: r[ix('nombre')],
     datos: r[ix('datos')],
+    carpeta: ix('carpeta') >= 0 ? r[ix('carpeta')] : '',
     logo: ix('logo') >= 0 ? r[ix('logo')] : '',
     fondo: ix('fondo') >= 0 ? r[ix('fondo')] : '',
     clave: ix('clave') >= 0 ? String(r[ix('clave')]).trim() : '',
