@@ -16,7 +16,7 @@ const Acceso = (() => {
     capa.setAttribute('aria-modal', 'true');
     capa.setAttribute('aria-labelledby', 'acceso-t');
     capa.innerHTML = '<form class="acc-caja" novalidate><img src="logo-medexpert.png" alt="Logo MedExpert">' +
-      '<h2 id="acceso-t">Dashboard MedExpert</h2><p id="acceso-m"></p>' +
+      '<h2 id="acceso-t">Dashboard MedExpert</h2><small id="acceso-s" hidden>de MedExpert</small><p id="acceso-m"></p>' +
       '<label for="acceso-c">Clave de acceso</label>' +
       '<input id="acceso-c" type="password" autocomplete="current-password" required>' +
       '<p id="acceso-e" role="alert"></p>' +
@@ -26,7 +26,7 @@ const Acceso = (() => {
     st.textContent = '#acceso{position:fixed;inset:0;z-index:50;background:#3a3b3d;display:grid;place-items:center;padding:24px}' +
       '#acceso[hidden]{display:none}' +
       '.acc-caja{background:#fff;border-radius:16px;box-shadow:inset 0 6px 0 #EA6533;padding:36px 28px 28px;max-width:400px;width:100%;text-align:center;font:16px/1.5 Figtree,system-ui,sans-serif;color:#2b2c2e;display:flex;flex-direction:column;gap:8px}' +
-      '.acc-caja img{width:72px;height:72px;align-self:center}.acc-caja h2{margin:4px 0 0;font-size:24px;font-weight:800}' +
+      '.acc-caja img{width:72px;height:72px;align-self:center}.acc-caja h2{margin:4px 0 0;font-size:24px;font-weight:800}#acceso-s{margin-top:-6px;color:#EA6533;font-weight:700;font-size:14px;letter-spacing:.3px}#acceso-s[hidden]{display:none}' +
       '#acceso-m{margin:0 0 12px;color:#66686b}.acc-caja>label{text-align:left;font-weight:600;font-size:14px}' +
       '#acceso-c{font:inherit;padding:10px 14px;border:1px solid #c9c6c3;border-radius:8px;min-height:44px}' +
       '#acceso-c:focus{outline:2px solid #EA6533;outline-offset:1px}' +
@@ -40,9 +40,11 @@ const Acceso = (() => {
   }
 
   // Muestra el formulario y resuelve con la clave escrita
-  function pedirClave(texto, error) {
+  function pedirClave(texto, error, titulo) {
     if (!capa) crearCapa();
     capa.hidden = false;
+    capa.querySelector('#acceso-t').textContent = titulo ? 'Dashboard ' + titulo : 'Dashboard MedExpert';
+    capa.querySelector('#acceso-s').hidden = !titulo;
     capa.querySelector('#acceso-m').textContent = texto;
     capa.querySelector('#acceso-e').textContent = error || '';
     const form = capa.querySelector('form'), inp = capa.querySelector('#acceso-c'), btn = capa.querySelector('button');
@@ -65,11 +67,12 @@ const Acceso = (() => {
   }
 
   // ambito: id del dispensario, o '_lista' para la lista completa (clave maestra)
-  async function pedir(datos, ambito, texto) {
+  // titulo: nombre del cliente para el encabezado (opcional)
+  async function pedir(datos, ambito, texto, titulo) {
     let clave = leer(ambito), error = '';
     for (;;) {
       if (!clave) {
-        const r = await pedirClave(texto, error);
+        const r = await pedirClave(texto, error, titulo);
         clave = r.clave;
         olvidar(ambito);
         (r.recordar ? localStorage : sessionStorage).setItem(K(ambito), clave);
