@@ -49,11 +49,11 @@ function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.no
  list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a>${c.bloqueado?`<button type="button" class="desb" data-id="${esc(c.id)}">Bloqueado ${c.bloqueado} min · Desbloquear</button>`:''}</li>`).join(''):'<li class="msg">Sin resultados.</li>'}
 // Desbloquear un dispensario (solo con la clave maestra, que ya se escribió para ver la lista)
 list.addEventListener('click',async ev=>{const b=ev.target.closest('.desb');if(!b)return;b.disabled=true;b.textContent='Desbloqueando…';
- try{await Acceso.pedir({accion:'desbloquear',cliente:b.dataset.id},'_lista','Escribe la clave maestra de MedExpert.');const c=all.find(x=>x.id===b.dataset.id);if(c)c.bloqueado=0;show()}
+ try{await Acceso.pedir({accion:'desbloquear',cliente:b.dataset.id},'_lista','Escribe la clave de MedExpert.');const c=all.find(x=>x.id===b.dataset.id);if(c)c.bloqueado=0;show()}
  catch(e){b.disabled=false;b.textContent='No se pudo. Reintentar'}});
 const orden=xs=>xs.filter(c=>c.id&&(c.datos||Acceso.on)).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es',{numeric:true,sensitivity:'base'}));
 const lista=Acceso.on
- ? Acceso.pedir({accion:'clientes'},'_lista','Escribe la clave maestra de MedExpert para ver la lista de dispensarios.').then(j=>j.clientes)
+ ? Acceso.pedir({accion:'clientes'},'_lista','Escribe la clave de MedExpert para ver la lista de dispensarios.').then(j=>j.clientes)
  : fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(parseCSV);
 lista.then(xs=>{all=orden(xs);show()})
  .catch(()=>{list.innerHTML='<li class="msg">No se pudo cargar la lista. Revisa tu conexión.</li>'});

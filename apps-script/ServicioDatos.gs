@@ -33,7 +33,7 @@ function doPost(e) {
   const publico = c => ({ id: c.id, nombre: c.nombre, logo: c.logo, fondo: c.fondo });
 
   if (req.accion === 'clientes') {
-    const b = bloqueado_('_lista');
+    const b = esMaestra ? 0 : bloqueado_('_lista');
     if (b) return json_({ error: 'bloqueado', minutos: b });
     if (!esMaestra) return json_(fallo_('_lista'));
     acierto_('_lista');
@@ -41,7 +41,7 @@ function doPost(e) {
   }
   // Solo con la clave maestra: quita el bloqueo de un dispensario al instante
   if (req.accion === 'desbloquear') {
-    const b = bloqueado_('_lista');
+    const b = esMaestra ? 0 : bloqueado_('_lista');
     if (b) return json_({ error: 'bloqueado', minutos: b });
     if (!esMaestra) return json_(fallo_('_lista'));
     guardarEstado_(String(req.cliente || '').toLowerCase().slice(0, 80), null);
