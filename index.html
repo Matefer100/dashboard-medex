@@ -2,83 +2,9 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dashboard Confiteca · Salud ocupacional</title>
-<meta name="robots" content="noindex,nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<style>
-:root{--bg:#fff;--ink:#14171c;--mut:#5b6470;--line:#e3e6ea;--side:#0e1116;--acc:#0a5cff;--red:#e6261f}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;display:grid;grid-template-columns:260px 1fr;grid-template-rows:100%}
-aside{background:var(--side);color:#fff;display:flex;flex-direction:column;padding:24px 0;overflow-y:auto}
-aside h1{font-size:22px;line-height:1.1;font-weight:800;margin:0 24px 4px}
-aside p{margin:0 24px 24px;color:#9aa3ae;font-size:14px}
-nav a{display:flex;align-items:center;gap:12px;padding:12px 24px;color:#d5dae0;text-decoration:none;border-left:4px solid transparent;min-height:44px}
-nav a:hover{background:#1a1f27;color:#fff}
-nav a[aria-current=page]{background:#1a1f27;color:#fff;border-left-color:var(--c);font-weight:600}
-nav i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
-aside small{margin-top:auto;padding:24px;color:#7c8590;font-size:13px}
-main{display:flex;flex-direction:column;height:100%}
-header{padding:20px 28px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline}
-header h2{margin:0;font-size:32px;line-height:1.05;font-weight:800}
-header span{color:var(--mut);font-size:14px}
-#upd{margin-left:auto}
-#ref{font:inherit;font-size:14px;font-weight:600;color:var(--acc);background:none;border:1px solid var(--line);border-radius:6px;padding:6px 12px;min-height:36px;cursor:pointer}
-header a{color:var(--acc);font-weight:600;font-size:14px}
-#frame{flex:1;position:relative;background:#f6f7f9}
-#frame::before{content:'Cargando tablero…';position:absolute;inset:0;display:grid;place-content:center;color:var(--mut)}
-iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent}
-.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--mut);padding:24px}
-#menu{display:none}
-@media(max-width:820px){
- body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
- aside{padding:12px 0 0}
- aside p,aside small{display:none}
- aside h1{font-size:18px;margin:0 16px 8px}
- nav{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
- nav a{flex:none;border-left:0;border-bottom:4px solid transparent;padding:10px 14px;scroll-snap-align:start}
- nav a[aria-current=page]{border-bottom-color:var(--c)}
- header{padding:14px 16px}header h2{font-size:24px}
-}
-</style>
+<title>Dashboard MedExpert</title>
+<meta http-equiv="refresh" content="0; url=clientes.html">
+<script>location.replace('clientes.html')</script>
 </head>
-<body>
-<aside>
- <h1>Dashboard Confiteca</h1>
- <p>Salud ocupacional · datos en vivo desde Excel</p>
- <nav id="nav"></nav>
- <small>Los tableros se actualizan solos cuando alguien edita los Excel en OneDrive.</small>
-</aside>
-<main>
- <header><h2 id="title">Cargando…</h2><span id="sub"></span><span id="upd"></span><button id="ref" type="button">Actualizar</button><a id="open" href="#" target="_blank" rel="noopener">Pantalla completa ↗</a></header>
- <div id="frame"></div>
-</main>
-<script src="tableros.js"></script>
-<script>
-{
-const nav=document.getElementById('nav'),frame=document.getElementById('frame');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-nav.innerHTML=TABLEROS.map(t=>`<a href="#${t.id}" style="--c:${t.color}"><i></i>${esc(t.nombre)}</a>`).join('');
-function show(){
- const id=location.hash.slice(1),t=TABLEROS.find(x=>x.id===id)||TABLEROS[0];
- for(const a of nav.children){if(a.hash==='#'+t.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
- document.getElementById('title').textContent=t.nombre;
- document.getElementById('sub').textContent=t.detalle;
- const open=document.getElementById('open');open.href=t.abrir||t.embed||'#';open.style.display=(t.abrir||t.embed)?'':'none';
- if(t.embed){const f=document.createElement('iframe');f.src=t.embed+(t.embed.includes('?')?'&':'?')+'r='+Date.now();f.title=t.nombre;frame.replaceChildren(f);stamp()}
- else{const d=document.createElement('div');d.className='empty';d.textContent='Este tablero todavía no tiene su enlace de inserción.';frame.replaceChildren(d)}
- document.title=t.nombre+' · Dashboard Confiteca';
-}
-function stamp(){last=Date.now();document.getElementById('upd').textContent='Actualizado '+new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}
-let last=0;const EVERY=3*60*1000;
-addEventListener('hashchange',show);
-document.getElementById('ref').addEventListener('click',show);
-setInterval(()=>{if(!document.hidden&&Date.now()-last>=EVERY)show()},15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>=EVERY)show()});
-show();
-}
-</script>
-</body>
+<body><a href="clientes.html">Dashboards MedExpert</a></body>
 </html>
