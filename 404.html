@@ -87,7 +87,7 @@ header span{color:var(--mut);font-size:14px}
 </main>
 <script src="chart.umd.min.js?v=1"></script>
 <script src="google-config.js?v=8"></script>
-<script src="acceso.js?v=4"></script>
+<script src="acceso.js?v=5"></script>
 <script>
 {
 const AREAS=[
@@ -198,7 +198,7 @@ function axes(h,st,tick){const F={family:'Figtree'};
  return h?{x:val,y:cat}:{x:cat,y:val}}
 // Trae el cliente y su tabla de datos: con acceso seguro, del servicio de datos; si no, de las hojas
 async function obtener(){
- if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'Escribe la clave de este dispensario para ver sus datos.',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv}}
+ if(Acceso.on){const j=await Acceso.pedir({accion:'datos',cliente:CLI_ID},CLI_ID,'',CLI_ID.split('-').map(w=>w.charAt(0).toUpperCase()+w.slice(1)).join(' '));return {c:cliente=j.cliente,txt:j.csv}}
  const c=await getCliente();if(!c)return {c:null};
  const r=await fetch(c.url+'&t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);
  return {c,txt:await r.text()}}
