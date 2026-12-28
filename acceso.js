@@ -77,10 +77,17 @@ const Acceso = (() => {
       const j = await llamar(Object.assign({}, datos, { clave }));
       if (!j.error) { if (capa) capa.hidden = true; return j }
       olvidar(ambito); clave = '';
-      if (j.error === 'clave') error = 'Clave incorrecta. Revisa y vuelve a intentar.';
-      else if (j.error === 'bloqueado') error = 'Demasiados intentos. Espera 15 minutos y vuelve a intentar.';
+      if (j.error === 'clave') error = 'Clave incorrecta.' + (j.quedan ? ' Te quedan ' + j.quedan + (j.quedan === 1 ? ' intento' : ' intentos') + ' antes de un bloqueo.' : '');
+      else if (j.error === 'bloqueado') error = 'Acceso bloqueado por demasiados intentos. Vuelve a intentar en ' + tiempo(j.minutos) + '.';
       else throw j;
     }
+  }
+
+  function tiempo(m) {
+    m = Math.max(1, Number(m) || 1);
+    if (m < 60) return m + (m === 1 ? ' minuto' : ' minutos');
+    const h = Math.round(m / 60);
+    return h + (h === 1 ? ' hora' : ' horas');
   }
 
   function salir(ambito) { olvidar(ambito); location.reload() }

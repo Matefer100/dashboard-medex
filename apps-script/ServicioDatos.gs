@@ -14,8 +14,10 @@
  *   Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario
  * y copiar la URL (/exec) en google-config.js (SERVICIO_URL).
  */
-const INTENTOS_MAX = 8;          // claves equivocadas seguidas antes de bloquear
-const BLOQUEO_SEG = 15 * 60;     // tiempo de bloqueo
+const INTENTOS_MAX = 5;          // claves equivocadas seguidas antes de cada bloqueo
+// Bloqueos que van subiendo: 5 min, 10 min, 20 min, 1 h, 5 h y 20 h (se queda en 20 h)
+const BLOQUEOS_MIN = [5, 10, 20, 60, 300, 1200];
+const OLVIDO_MS = 24 * 3600 * 1000;  // 24 h sin fallos: vuelve a empezar desde 5 min
 const CACHE_SEG = 60;
 
 function doGet() {
@@ -31,16 +33,20 @@ function doPost(e) {
   const publico = c => ({ id: c.id, nombre: c.nombre, logo: c.logo, fondo: c.fondo });
 
   if (req.accion === 'clientes') {
-    if (bloqueado_('_lista')) return json_({ error: 'bloqueado' });
-    if (!esMaestra) { fallo_('_lista'); return json_({ error: 'clave' }) }
+    const b = bloqueado_('_lista');
+    if (b) return json_({ error: 'bloqueado', minutos: b });
+    if (!esMaestra) return json_(fallo_('_lista'));
+    acierto_('_lista');
     return json_({ clientes: leerRegistro_().map(publico) });
   }
   if (req.accion === 'datos') {
     const id = String(req.cliente || '').toLowerCase().slice(0, 80);
-    if (bloqueado_(id)) return json_({ error: 'bloqueado' });
+    const b = bloqueado_(id);
+    if (b) return json_({ error: 'bloqueado', minutos: b });
     const c = leerRegistro_().find(x => x.id === id);
     // Mismo mensaje si no existe o si la clave no coincide: no revela qué dispensarios hay
-    if (!c || !(esMaestra || (c.clave && iguales_(clave, c.clave)))) { fallo_(id); return json_({ error: 'clave' }) }
+    if (!c || !(esMaestra || (c.clave && iguales_(clave, c.clave)))) return json_(fallo_(id));
+    acierto_(id);
     return json_({ cliente: publico(c), csv: csvDe_(c.datos) });
   }
   return json_({ error: 'pedido' });
@@ -53,14 +59,47 @@ function iguales_(a, b) {
   return d === 0;
 }
 
-// Cuenta claves equivocadas por dispensario; después de INTENTOS_MAX se bloquea BLOQUEO_SEG
-function fallo_(id) {
-  const cache = CacheService.getScriptCache();
-  const n = Number(cache.get('fallos_' + id) || 0) + 1;
-  cache.put('fallos_' + id, String(n), BLOQUEO_SEG);
+// Bloqueo por dispensario con tiempos que suben. Se guarda en las propiedades del script
+// (duran más que la caché, que no llega a 20 h).
+function estado_(id) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('bloq_' + id)) || {} } catch (e) { return {} }
 }
+function guardarEstado_(id, e) {
+  const p = PropertiesService.getScriptProperties();
+  if (e) p.setProperty('bloq_' + id, JSON.stringify(e)); else p.deleteProperty('bloq_' + id);
+}
+// Minutos que faltan si está bloqueado; 0 si no
 function bloqueado_(id) {
-  return Number(CacheService.getScriptCache().get('fallos_' + id) || 0) >= INTENTOS_MAX;
+  const e = estado_(id);
+  return e.hasta && e.hasta > Date.now() ? Math.ceil((e.hasta - Date.now()) / 60000) : 0;
+}
+function fallo_(id) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    const ahora = Date.now();
+    let e = estado_(id);
+    if (e.ultimo && ahora - e.ultimo > OLVIDO_MS) e = {};
+    e.fallos = (e.fallos || 0) + 1;
+    e.ultimo = ahora;
+    let minutos = 0;
+    if (e.fallos >= INTENTOS_MAX) {
+      e.nivel = Math.min((e.nivel || 0) + 1, BLOQUEOS_MIN.length);
+      minutos = BLOQUEOS_MIN[e.nivel - 1];
+      e.hasta = ahora + minutos * 60000;
+      e.fallos = 0;
+    }
+    guardarEstado_(id, e);
+    return minutos ? { error: 'bloqueado', minutos } : { error: 'clave', quedan: INTENTOS_MAX - e.fallos };
+  } finally { lock.releaseLock() }
+}
+// Clave correcta: borra los fallos de ese dispensario
+function acierto_(id) {
+  if (PropertiesService.getScriptProperties().getProperty('bloq_' + id)) guardarEstado_(id, null);
+}
+// Para desbloquear a mano un dispensario: escribir su id y ejecutar
+function desbloquear(id) {
+  guardarEstado_(String(id || '').toLowerCase(), null);
 }
 
 // Lee el registro de clientes (con caché de 1 minuto)
