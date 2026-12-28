@@ -153,7 +153,27 @@ function json_(o) {
 // Clave nueva: mayúsculas, minúsculas, números y símbolos (al menos uno de cada uno), sin caracteres
 // que se confunden (0/O, 1/l/I). Empieza siempre con letra para que Sheets no la tome como fórmula.
 const CLAVE_GRUPOS = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
-function claveNueva_(largo) {
+// Clave de un dispensario: empieza con la inicial del cliente (Confiteca → C…) y sigue al azar
+function claveCliente_(nombre) {
+  const ini = String(nombre || '').normalize('NFD').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase();
+  return claveNueva_(10, ini);
+}
+
+// Cambia TODAS las claves de los dispensarios por claves nuevas con la inicial del cliente
+function renovarTodasLasClaves() {
+  const it = DriveApp.getFolderById(RAIZ_ID).getFilesByName(REGISTRO);
+  if (!it.hasNext()) return;
+  const hoja = SpreadsheetApp.openById(it.next().getId()).getSheets()[0];
+  const v = hoja.getDataRange().getValues();
+  const col = v[0].map(String).indexOf('clave');
+  if (col < 0) return;
+  const nuevas = v.slice(1).map(r => [r[0] ? claveCliente_(r[1]) : '']);
+  if (nuevas.length) hoja.getRange(2, col + 1, nuevas.length, 1).setValues(nuevas);
+  CacheService.getScriptCache().remove('registro');
+  Logger.log('Claves nuevas: ' + nuevas.filter(x => x[0]).length);
+}
+
+function claveNueva_(largo, inicial) {
   largo = Math.max(8, largo || 10);
   const todos = CLAVE_GRUPOS.join('');
   // Bytes al azar (SHA-256 de UUID aleatorios); se descartan los que darían sesgo al usar el módulo
@@ -167,7 +187,7 @@ function claveNueva_(largo) {
     }
   };
   for (;;) {
-    let s = elegir(CLAVE_GRUPOS[0]);
+    let s = inicial || elegir(CLAVE_GRUPOS[0]);
     for (let i = 1; i < largo; i++) s += elegir(todos);
     if (CLAVE_GRUPOS.every(g => [...s].some(c => g.indexOf(c) >= 0))) return s;
   }
@@ -184,7 +204,7 @@ function renovarClavesAutomaticas() {
   if (col < 0) return;
   let n = 0;
   for (let r = 1; r < v.length; r++) {
-    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(String(v[r][col]))) { hoja.getRange(r + 1, col + 1).setValue(claveNueva_()); n++ }
+    if (/^[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(String(v[r][col]))) { hoja.getRange(r + 1, col + 1).setValue(claveCliente_(v[r][1])); n++ }
   }
   CacheService.getScriptCache().remove('registro');
   Logger.log('Claves renovadas: ' + n);

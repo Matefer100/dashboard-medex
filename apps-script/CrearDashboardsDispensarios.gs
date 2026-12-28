@@ -77,7 +77,7 @@ function crearDashboards() {
     const r = previas[f[0]], i = cabVieja.indexOf(c);
     const v = r && i >= 0 ? r[i] : '';
     // Cada dispensario nuevo recibe su clave de acceso automáticamente
-    return c === 'clave' && !String(v).trim() ? claveNueva_() : v;
+    return c === 'clave' && !String(v).trim() ? claveCliente_(f[1]) : v;
   })));
   const encabezado = ['id', 'nombre', 'datos', 'carpeta'].concat(extras);
   // Escribe encima sin vaciar antes, para que la página nunca lea un registro vacío
