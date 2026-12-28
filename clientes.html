@@ -17,9 +17,22 @@ header h1{margin:0;font-size:24px;font-weight:800}header h1 span{color:var(--acc
 main{max-width:1100px;margin:0 auto;padding:24px 28px 48px}
 h2{margin:0 0 4px;font-size:28px}p{margin:0 0 20px;color:var(--mut)}
 input{font:inherit;width:100%;max-width:360px;padding:10px 14px;border:1px solid #d9d6d3;border-radius:8px;margin-bottom:20px}
-ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-a{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff;border:1px solid #e6e3e1;border-left:4px solid var(--acc);border-radius:8px;padding:14px 16px;color:var(--ink);text-decoration:none;font-weight:600;min-height:52px}
-a:hover{background:#FCEDE6}a small{color:var(--mut);font-weight:400}
+input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section,details{margin-top:28px}#list>:first-child{margin-top:4px}
+h3,summary{font-size:18px;font-weight:800;line-height:1.4}h3{margin:0 0 12px}
+h3 span,summary span{color:var(--mut);font-weight:400;margin-left:6px}
+summary{cursor:pointer;padding:10px 0;width:fit-content}
+ul{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:12px}
+.sedes{grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))}
+.res{padding-top:4px;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+a{color:var(--ink);text-decoration:none;font-weight:600}
+.cli,.emp{background:#fff;border:1px solid #e6e3e1;border-radius:8px}
+.cli{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:52px}
+.cli:hover,.emp a:hover{background:#FCEDE6}.cli:hover{border-color:#F4A582}
+.fl{color:#B8461C;flex:none}
+.emp{padding:14px 16px 8px}.emp b{display:block;font-weight:800;margin-bottom:6px}
+.emp ul{display:block}.emp li{border-top:1px solid #eeebe9;padding:2px 0}
+.emp a{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 8px;margin:0 -8px;border-radius:6px}
 .msg{color:var(--mut)}
 li{display:flex;flex-direction:column;gap:6px}
 .desb{font:inherit;font-size:14px;font-weight:600;color:#B8461C;background:#FCEDE6;border:1px solid #F4A582;border-radius:8px;min-height:40px;cursor:pointer}
@@ -32,7 +45,7 @@ li{display:flex;flex-direction:column;gap:6px}
  <h2>Dashboards por dispensario</h2>
  <p>Elige un dispensario para ver su tablero de salud ocupacional.</p>
  <input id="q" type="search" placeholder="Buscar dispensario…" aria-label="Buscar dispensario">
- <ul id="list"><li class="msg">Cargando…</li></ul>
+ <div id="list" aria-live="polite"><div class="msg">Cargando…</div></div>
 </main>
 <script src="google-config.js?v=8"></script>
 <script src="acceso.js?v=6"></script>
@@ -45,8 +58,32 @@ function parseCSV(t){const out=[];let row=[],f='',q=false;for(let i=0;i<t.length
  if(f||row.length){row.push(f);out.push(row)}
  const h=out.shift();return out.filter(r=>r.length>1).map(r=>Object.fromEntries(h.map((k,i)=>[k,r[i]??''])))}
 const list=document.getElementById('list'),q=document.getElementById('q');let all=[];
-function show(){const t=q.value.trim().toLowerCase();const xs=all.filter(c=>c.nombre.toLowerCase().includes(t));
- list.innerHTML=xs.length?xs.map(c=>`<li><a href="${encodeURIComponent(c.id)}">${esc(c.nombre)}<small>Abrir →</small></a>${c.bloqueado?`<button type="button" class="desb" data-id="${esc(c.id)}">Bloqueado ${c.bloqueado} min · Desbloquear</button>`:''}</li>`).join(''):'<li class="msg">Sin resultados.</li>'}
+// Orden de la lista: 1) clientes, 2) empresas con varias sedes, 3) carpetas de reserva (D1, D2…).
+// Todo sale del nombre de la carpeta: al renombrar "D1" con el nombre de un cliente, pasa sola a su sección.
+const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+const CIUDADES=['QUITO','GUAYAQUIL','LASSO','CUENCA','AMBATO','MANTA','MACHALA','LATACUNGA','DURAN','LOJA','IBARRA','RIOBAMBA','PORTOVIEJO','ESMERALDAS','QUEVEDO','SANTO DOMINGO'];
+const mayus=s=>String(s??'').trim().toLocaleUpperCase('es');
+const esReserva=c=>/^D\d+$/.test(norm(c.nombre));
+const sede=c=>{const n=norm(c.nombre),v=CIUDADES.find(x=>n.endsWith(' '+x));if(!v)return null;
+ const m=mayus(c.nombre),k=v.split(' ').length,p=m.split(/\s+/);return{base:p.slice(0,-k).join(' ').replace(/\s*[-–·]$/,''),ciudad:p.slice(-k).join(' ')}};
+const titulo=s=>s.toLocaleLowerCase('es').replace(/(^|\s)\S/g,x=>x.toLocaleUpperCase('es'));
+const enlace=(c,txt,cls)=>`<li><a class="${cls}" href="${encodeURIComponent(c.id)}">${esc(txt)}<span class="fl" aria-hidden="true">→</span></a>${c.bloqueado?`<button type="button" class="desb" data-id="${esc(c.id)}">Bloqueado ${esc(c.bloqueado)} min · Desbloquear</button>`:''}</li>`;
+let abierta=false;
+function show(){const t=norm(q.value);
+ // Las sedes se agrupan con la lista completa, para que buscar no cambie a nadie de sección
+ const grupos=new Map();for(const c of all){const s=sede(c);if(s){const k=norm(s.base);if(!grupos.has(k))grupos.set(k,{base:s.base,xs:[]});grupos.get(k).xs.push({c,ciudad:s.ciudad})}}
+ for(const [k,g] of grupos)if(g.xs.length<2)grupos.delete(k);
+ const enGrupo=new Set([...grupos.values()].flatMap(g=>g.xs.map(x=>x.c)));
+ const ok=c=>norm(c.nombre).includes(t);
+ const cli=all.filter(c=>!enGrupo.has(c)&&!esReserva(c)&&ok(c)),res=all.filter(c=>esReserva(c)&&ok(c));
+ const emp=[...grupos.values()].map(g=>({base:g.base,xs:g.xs.filter(x=>ok(x.c))})).filter(g=>g.xs.length);
+ let h='';
+ if(cli.length)h+=`<section><h3>Clientes<span>${cli.length}</span></h3><ul>${cli.map(c=>enlace(c,mayus(c.nombre),'cli')).join('')}</ul></section>`;
+ if(emp.length)h+=`<section><h3>Empresas con varias sedes<span>${emp.length}</span></h3><ul class="sedes">${emp.map(g=>`<li class="emp"><b>${esc(g.base)}</b><ul>${g.xs.map(x=>enlace(x.c,titulo(x.ciudad),'')).join('')}</ul></li>`).join('')}</ul></section>`;
+ // Un bloqueo nunca queda escondido: la sección se abre si hay uno, o si se está buscando
+ if(res.length)h+=`<details${abierta||t||res.some(c=>c.bloqueado)?' open':''}><summary>Carpetas de reserva, sin cliente<span>${res.length}</span></summary><ul class="res">${res.map(c=>enlace(c,mayus(c.nombre),'cli')).join('')}</ul></details>`;
+ list.innerHTML=h||'<div class="msg">Sin resultados.</div>'}
+list.addEventListener('click',ev=>{if(ev.target.closest('summary')&&!q.value.trim())abierta=!ev.target.closest('details').open});
 // Desbloquear un dispensario (solo con la clave maestra, que ya se escribió para ver la lista)
 list.addEventListener('click',async ev=>{const b=ev.target.closest('.desb');if(!b)return;b.disabled=true;b.textContent='Desbloqueando…';
  try{await Acceso.pedir({accion:'desbloquear',cliente:b.dataset.id},'_lista','Escribe la clave de MedExpert.');const c=all.find(x=>x.id===b.dataset.id);if(c)c.bloqueado=0;show()}
@@ -56,7 +93,7 @@ const lista=Acceso.on
  ? Acceso.pedir({accion:'clientes'},'_lista','Escribe la clave de MedExpert para ver la lista de dispensarios.').then(j=>j.clientes)
  : fetch(CLIENTES_URL+'&t='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(parseCSV);
 lista.then(xs=>{all=orden(xs);show()})
- .catch(()=>{list.innerHTML='<li class="msg">No se pudo cargar la lista. Revisa tu conexión.</li>'});
+ .catch(()=>{list.innerHTML='<div class="msg">No se pudo cargar la lista. Revisa tu conexión.</div>'});
 q.addEventListener('input',show);
 }
 </script>
