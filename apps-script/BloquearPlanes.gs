@@ -71,7 +71,8 @@ function bloquearHoja_(ss) {
   const a = meses.getCell(1, 1).getA1Notation();
   const regla = (formula, color) => SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(formula).setBackground(color).setRanges([meses]).build();
   plan.setConditionalFormatRules([
-    regla('=AND(' + a + '="",INDIRECT("' + HOJA_BASE + '!"&ADDRESS(ROW(),COLUMN()))<>"")', '#F4B4B4'),   // la borraron
+    // Casilla borrada. Sin comas ni punto y coma, que cambian según el idioma de la hoja (los meses están antes de la columna Z)
+    regla('=(' + a + '="")*(INDIRECT("' + HOJA_BASE + '!"&CHAR(64+COLUMN())&ROW())<>"")', '#F4B4B4'),
     regla('=' + a + '&""="1"', '#D9EAD3'),
     regla('=' + a + '&""="R"', '#F9D5C2'),
   ].concat(plan.getConditionalFormatRules()));
