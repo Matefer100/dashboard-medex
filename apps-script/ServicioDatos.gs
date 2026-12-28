@@ -155,15 +155,20 @@ function json_(o) {
 const CLAVE_GRUPOS = ['ABCDEFGHJKMNPQRSTUVWXYZ', 'abcdefghijkmnpqrstuvwxyz', '23456789', '!@#$%&*?'];
 function claveNueva_(largo) {
   largo = Math.max(8, largo || 10);
-  const azar = () => {
-    const out = [];
-    while (out.length < 64) Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid()).forEach(b => out.push(b + 128));
-    return out;
+  const todos = CLAVE_GRUPOS.join('');
+  // Bytes al azar (SHA-256 de UUID aleatorios); se descartan los que darían sesgo al usar el módulo
+  let pila = [];
+  const elegir = abc => {
+    const tope = 256 - (256 % abc.length);
+    for (;;) {
+      if (!pila.length) pila = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, Utilities.getUuid()).map(b => b + 128);
+      const b = pila.pop();
+      if (b < tope) return abc[b % abc.length];
+    }
   };
   for (;;) {
-    const b = azar(), todos = CLAVE_GRUPOS.join('');
-    let s = CLAVE_GRUPOS[0][b[0] % CLAVE_GRUPOS[0].length];
-    for (let i = 1; i < largo; i++) s += todos[b[i] % todos.length];
+    let s = elegir(CLAVE_GRUPOS[0]);
+    for (let i = 1; i < largo; i++) s += elegir(todos);
     if (CLAVE_GRUPOS.every(g => [...s].some(c => g.indexOf(c) >= 0))) return s;
   }
 }
@@ -209,9 +214,11 @@ function cerrarAccesos() {
 // Crea la clave maestra si aún no hay una y la muestra en el registro de ejecución.
 // Para cambiarla: borrar la propiedad CLAVE_MAESTRA y volver a ejecutar.
 // renovarClaveMaestra() la cambia directamente por una nueva.
+// Clave maestra: 64 caracteres al azar (unos 390 bits). Guárdala en un gestor de contraseñas.
+const LARGO_MAESTRA = 64;
 function crearClaveMaestra() {
   const props = PropertiesService.getScriptProperties();
-  if (!props.getProperty('CLAVE_MAESTRA')) props.setProperty('CLAVE_MAESTRA', claveNueva_(16));
+  if (!props.getProperty('CLAVE_MAESTRA')) props.setProperty('CLAVE_MAESTRA', claveNueva_(LARGO_MAESTRA));
   Logger.log('Clave maestra: ' + props.getProperty('CLAVE_MAESTRA'));
 }
 
