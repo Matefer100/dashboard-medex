@@ -53,7 +53,15 @@ function leerCronograma_(carpeta) {
   if (!candidatos.length) return null;
   const hoy = Number(Utilities.formatDate(new Date(), 'America/Guayaquil', 'yyyy'));
   ordenarPlanes_(candidatos, hoy);
-  for (const x of candidatos) {
+  // Dos planes del mismo año: solo vale el que lleva el nombre del cliente. Sin eso no se muestra ninguno,
+  // para no enseñar a un cliente el plan de otro
+  let elegidos = candidatos.filter(x => x.anio === candidatos[0].anio);
+  if (elegidos.length > 1) {
+    const llano = s => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
+    elegidos = elegidos.filter(x => llano(x.nombre).includes(llano(carpeta.getName())));
+    if (elegidos.length !== 1) return { error: 'varios planes del mismo año' };
+  }
+  for (const x of elegidos) {
     const hojas = x.tipo === MIME_XLSX
       ? hojasXlsx_(Utilities.unzip(x.f.getBlob().setContentType('application/zip')))
       : SpreadsheetApp.openById(x.f.getId()).getSheets().map(s => Object.assign(s.getDataRange().getDisplayValues(), { hoja: s.getName() }));
@@ -174,6 +182,6 @@ function revisarCronogramas() {
     try { r = leerCronograma_(c) } catch (e) { r = { error: String(e) } }
     const v = r && r.tareas ? [].concat(...r.tareas.map(t => t.m)).filter(x => x !== null) : [];
     Logger.log(c.getName() + ' · ' + (!r ? 'sin plan' : r.error ? 'ERROR ' + r.error
-      : r.anio + ' · ' + v.length + ' programadas · ' + v.filter(x => x === 1).length + ' realizadas · ' + v.filter(x => x === 'R').length + ' reprogramadas'));
+      : r.anio + ' · ' + v.length + ' programadas · ' + v.filter(x => x === 1).length + ' realizadas · ' + v.filter(x => x === 'R').length + ' reprogramadas · ' + r.archivo));
   }
 }

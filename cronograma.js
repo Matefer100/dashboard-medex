@@ -62,6 +62,10 @@ const Cronograma = (() => {
   // cr: lo que manda el servicio (undefined = el servicio aún no lo envía)
   function render(cr, body, charts) {
     estilos();
+    if (cr && /^varios/.test(cr.error || '')) {
+      body.innerHTML = '<div class="msg">Hay más de un cronograma del mismo año en la carpeta de este dispensario. Deja solo el que corresponde.</div>';
+      return;
+    }
     if (!cr || !cr.tareas || !cr.tareas.length) {
       body.innerHTML = '<div class="msg">' + (cr && (cr.error || cr.tareas)
         ? 'No pudimos leer el cronograma. Revisa que el archivo tenga una columna por mes, con 0 para pendiente, 1 para realizada y R para reprogramada.'
